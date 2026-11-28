@@ -1,5 +1,5 @@
 import { ClassSchedule } from '../dtos';
-import { ClassScheduleSchema } from '../input/class-schedule';
+import { ClassScheduleInputSchema } from '../input/class-schedule';
 
 export interface IClassScheduleService {
   /**
@@ -7,7 +7,7 @@ export interface IClassScheduleService {
    * @param payload Datos del horario
    * @param institutionId ID de la institución
    */
-  createClassSchedule(payload: ClassScheduleSchema, institutionId: string): Promise<ClassSchedule>
+  createClassSchedule(payload: ClassScheduleInputSchema, institutionId: string): Promise<ClassSchedule>
 
   /**
    * @description Obtiene todos los horarios de un curso 

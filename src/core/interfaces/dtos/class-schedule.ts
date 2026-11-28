@@ -4,8 +4,13 @@ import { Institution } from './institution'
 
 export type DayOfWeek = 'LUNES' | 'MARTES' | 'MIERCOLES' | 'JUEVES' | 'VIERNES'
 
+export interface AsignatureByDay {
+  asignature: Asignature
+  dayOfWeek: DayOfWeek
+}
+
 export interface TimeTableSlot {
-  asignature: Asignature | null
+  asignatures: AsignatureByDay[]
   isBreak: boolean
   startTime: string
   endTime: string

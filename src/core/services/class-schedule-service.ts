@@ -1,7 +1,7 @@
 import { Inject, Service } from 'typedi';
 import { IClassScheduleService } from '@/core/interfaces/service/class-schedule-service';
-import { ClassScheduleSchema, TimeTableSlotSchema } from '@/core/interfaces/input/class-schedule';
-import { ClassSchedule, DayOfWeek, TimeTableSlot } from '@/core/interfaces/dtos';
+import { AsignatureByDayInputSchema, ClassScheduleInputSchema, TimeTableSlotInputSchema } from '@/core/interfaces/input/class-schedule';
+import { AsignatureByDay, ClassSchedule, DayOfWeek, TimeTableSlot } from '@/core/interfaces/dtos';
 import { InstitutionService } from './institution-service';
 import { CourseService } from './course-service';
 import { ORM } from '@/infrastructure/database';
@@ -21,17 +21,28 @@ export class ClassScheduleService implements IClassScheduleService {
   @Inject(() => ORM)
   private readonly orm!: ORM
 
-  private async mapAssignatureScheduleTimeSlot(slot: TimeTableSlotSchema[]): Promise<TimeTableSlot[]> {
+  private async mapDayOfWeek(payload: AsignatureByDayInputSchema[]): Promise<AsignatureByDay[]> {
     return await Promise.all(
-      slot.map(
+      payload.map(
+        async (slot) => {
+          const asignature = await this.asignatureService.getAsignatureById(slot.asignatureId)
+          return {
+            asignature,
+            dayOfWeek: slot.day,
+          }
+        }
+      )
+    )
+  }
+
+  private async mapAssignatureScheduleTimeSlot(payload: TimeTableSlotInputSchema[]): Promise<TimeTableSlot[]> {
+    return await Promise.all(
+      payload.map(
         async (slot) => ({
           isBreak: slot.isBreak,
-          startTime: slot.startTime,
-          endTime: slot.endTime,
-          asignature:
-            (slot.asignatureId && !slot.isBreak)
-              ? await this.asignatureService.getAsignatureById(slot.asignatureId)
-              : null
+          startTime: slot.from,
+          endTime: slot.to,
+          asignatures: await this.mapDayOfWeek(slot.asignatures)
         })
       )
     )
@@ -49,13 +60,13 @@ export class ClassScheduleService implements IClassScheduleService {
     if (existingData !== null) throw new Error('Ya existe un horario para este día y asignatura.')
   }
 
-  async createClassSchedule(payloadInput: ClassScheduleSchema, institutionId: string): Promise<ClassSchedule> {
+  async createClassSchedule(payloadInput: ClassScheduleInputSchema, institutionId: string): Promise<ClassSchedule> {
     const { courseId, timeSlots, ...restPayload } = payloadInput
-    await this.verifyIsExistClassScheduleByDayAndYear(
-      courseId,
-      restPayload.dayOfWeek,
-      restPayload.year
-    )
+    // await this.verifyIsExistClassScheduleByDayAndYear(
+    //   courseId,
+    //   restPayload.dayOfWeek,
+    //   restPayload.year
+    // )
     const institution = await this.institutionService.getActiveInstitution(institutionId)
     const course = await this.courseService.getActiveCourse(courseId)
     const timeSlotsMapped = await this.mapAssignatureScheduleTimeSlot(timeSlots)
