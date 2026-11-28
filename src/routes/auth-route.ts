@@ -1,9 +1,6 @@
 import Container from 'typedi'
 import { Hono } from 'hono'
 import { AuthController } from '@/infrastructure/rest/controllers/auth-controller'
-import { getCookie } from 'hono/cookie'
-import { verify } from 'hono/jwt'
-import { environments } from '@/utils/constanst'
 import { meAuthMiddleware } from '@/infrastructure/rest/middlewares'
 
 const controller = Container.get(AuthController)

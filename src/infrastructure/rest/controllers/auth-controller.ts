@@ -3,12 +3,14 @@ import { AuthRepository } from '@/core/services/auth-service'
 import { Context } from 'hono'
 import { Inject, Service } from 'typedi'
 import { setCookie, deleteCookie } from 'hono/cookie'
+import { CookieOptions } from 'hono/utils/cookie'
 
-const COOKIE_OPTIONS = {
+const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === 'production',
-  sameSite: 'Lax' as const,
+  // secure: process.env.NODE_ENV === 'production',
+  // sameSite: 'Lax' as const,
   path: '/',
+  // domain: process.env.NODE_ENV === 'production' ? undefined : 'localhost',
   maxAge: 60 * 60 * 24 * 7, // 7 días
 }
 
