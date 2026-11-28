@@ -48,28 +48,17 @@ export class ClassScheduleService implements IClassScheduleService {
     )
   }
 
-  private async verifyIsExistClassScheduleByDayAndYear(courseId: string, dayOfWeek: DayOfWeek, year: number) {
-    const existingData = await this.orm.models.ClassScheduleModel.findOne({
-      dayOfWeek,
-      year,
-      course: {
-        _id: courseId
-      }
-    })
-
-    if (existingData !== null) throw new Error('Ya existe un horario para este día y asignatura.')
-  }
-
-  async createClassSchedule(payloadInput: ClassScheduleInputSchema, institutionId: string): Promise<ClassSchedule> {
+  async createClassSchedule(payloadInput: ClassScheduleInputSchema, institutionId: string): Promise<ClassSchedule | null> {
     const { courseId, timeSlots, ...restPayload } = payloadInput
-    // await this.verifyIsExistClassScheduleByDayAndYear(
-    //   courseId,
-    //   restPayload.dayOfWeek,
-    //   restPayload.year
-    // )
     const institution = await this.institutionService.getActiveInstitution(institutionId)
     const course = await this.courseService.getActiveCourse(courseId)
     const timeSlotsMapped = await this.mapAssignatureScheduleTimeSlot(timeSlots)
+
+    await this.orm.models.ClassScheduleModel.deleteOne({
+      year: restPayload.year,
+      institution,
+      course,
+    })
 
     return await this.orm.models.ClassScheduleModel.create({
       ...restPayload,
@@ -79,12 +68,12 @@ export class ClassScheduleService implements IClassScheduleService {
     })
   }
 
-  async getClassScheduleByCourseAndYear(courseId: string, year: number, institutionId: string): Promise<ClassSchedule[]> {
+  async getClassScheduleByCourseAndYear(courseId: string, year: number, institutionId: string): Promise<ClassSchedule | null> {
     const institution = await this.institutionService.getActiveInstitution(institutionId)
     const course = await this.courseService.getActiveCourse(courseId)
     return await this.orm.models.ClassScheduleModel
-      .find({ institution, course, year })
+      .findOne({ institution, course, year })
       .select({ institution: 0, course: 0, year: 0, })
-      .populate('timeSlots.asignature', '_id name description')
+      .populate('timeSlots.asignatures.asignature', '_id name description')
   }
 }

@@ -7,7 +7,7 @@ export interface IClassScheduleService {
    * @param payload Datos del horario
    * @param institutionId ID de la institución
    */
-  createClassSchedule(payload: ClassScheduleInputSchema, institutionId: string): Promise<ClassSchedule>
+  createClassSchedule(payload: ClassScheduleInputSchema, institutionId: string): Promise<ClassSchedule | null>
 
   /**
    * @description Obtiene todos los horarios de un curso 
@@ -15,5 +15,5 @@ export interface IClassScheduleService {
    * @param year Año
    * @param institutionId ID de la institución
    */
-  getClassScheduleByCourseAndYear(courseId: string, year: number, institutionId: string): Promise<ClassSchedule[]>
+  getClassScheduleByCourseAndYear(courseId: string, year: number, institutionId: string): Promise<ClassSchedule | null>
 }
