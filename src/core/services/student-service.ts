@@ -156,4 +156,10 @@ export class StudentService implements IStudentService {
 
     return await this.ORM.models.ResponsableModel.find({ _id: { $in: responsablesIds }, institution })
   }
+
+  async getStudentsByIds(studentsIds: string[], institutionId: string) {
+    const institution = await this.institutionService.getActiveInstitution(institutionId)
+
+    return await this.ORM.models.StudentModel.find({ _id: { $in: studentsIds }, institution })
+  }
 }

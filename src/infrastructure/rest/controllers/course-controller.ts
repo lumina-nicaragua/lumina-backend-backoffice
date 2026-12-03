@@ -52,4 +52,11 @@ export class CourseController {
       await this.courseService.getAllCoursesNotInEnrollment(user.institution)
     )
   }
+
+  getTeacherCourses = async (c: Context) => {
+    const user = c.get('jwtPayload')
+    return c.json(
+      await this.courseService.getTeacherCourses(user._id)
+    )
+  }
 }
