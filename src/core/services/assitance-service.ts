@@ -4,6 +4,7 @@ import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { TeacherService } from './teacher-service'
 import { CourseService } from './course-service'
+import { StudentService } from './student-service'
 
 @Service()
 export class AssitanceRepository implements IAssistanceService {
@@ -15,6 +16,9 @@ export class AssitanceRepository implements IAssistanceService {
 
   @Inject(() => CourseService)
   private readonly courseService!: CourseService
+
+  @Inject(() => StudentService)
+  private readonly studentService!: StudentService
 
   async createAssistance(assitance: AssitanceSchema, teacherId: string, institutionId: string) {
     const {
@@ -33,17 +37,28 @@ export class AssitanceRepository implements IAssistanceService {
       teacher,
       date: new Date(date),
       observation,
-      studentsPresentsId: studentsPresentsId,
-      studentsAbsentId: studentsAbsentId,
+      studentsPresentsId,
+      studentsAbsentId,
     })
   }
 
   async getAssistanceByCourseAndDate(courseId: string, date: string, institutionId: string) {
     const course = await this.courseService.getActiveCourse(courseId)
 
-    return await this.ORM.models.AssistanceModel.findOne({
+    const assistance = await this.ORM.models.AssistanceModel.findOne({
       course,
       date: new Date(date)
     })
+
+    if (!assistance) return null
+
+    const studentsPresents = await this.studentService.getStudentsByIds(assistance!.studentsPresentsId, institutionId)
+    const studentsAbsent = await this.studentService.getStudentsByIds(assistance!.studentsAbsentId, institutionId)
+
+    return {
+      ...assistance,
+      studentsPresents,
+      studentsAbsent
+    }
   }
 }
