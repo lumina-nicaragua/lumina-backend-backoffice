@@ -2,7 +2,6 @@ import { z } from 'zod'
 
 export const assistanceSchema = z.object({
   courseId: z.string(),
-  teacherId: z.string(),
   date: z.string(),
   observation: z.string(),
   studentsPresentsId: z.array(z.string()),

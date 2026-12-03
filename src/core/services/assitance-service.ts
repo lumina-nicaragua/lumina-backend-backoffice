@@ -1,66 +1,49 @@
 import { AssitanceSchema } from '@/infrastructure/schemas/assitance-schema'
-import { IAssistanceRepository } from '@/core/interfaces/service/assitance-service'
+import { IAssistanceService } from '@/core/interfaces/service/assitance-service'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
+import { TeacherService } from './teacher-service'
+import { CourseService } from './course-service'
 
 @Service()
-export class AssitanceRepository implements IAssistanceRepository {
+export class AssitanceRepository implements IAssistanceService {
   @Inject(() => ORM)
   private readonly ORM!: ORM
 
-  async createAssistance(assitance: AssitanceSchema) {
+  @Inject(() => TeacherService)
+  private readonly teacherService!: TeacherService
+
+  @Inject(() => CourseService)
+  private readonly courseService!: CourseService
+
+  async createAssistance(assitance: AssitanceSchema, teacherId: string, institutionId: string) {
     const {
       courseId,
-      teacherId,
       date,
       observation,
       studentsPresentsId,
       studentsAbsentId
     } = assitance
 
-    const course = await this.ORM.models.CourseModel.findById(courseId)
-    const teacher = await this.ORM.models.TeacherModel.findById(teacherId)
+    const course = await this.courseService.getActiveCourse(courseId)
+    const teacher = await this.teacherService.getTeacherById(teacherId, institutionId)
 
-    if (!course || !teacher) throw 'Curso o profesor no encontrado'
-
-    const assistance = new this.ORM.models.AssistanceModel({
+    return await this.ORM.models.AssistanceModel.create({
+      course,
       teacher,
       date: new Date(date),
       observation,
-      studentsPresents: [],
-      studentsAbsent: [],
+      studentsPresentsId: studentsPresentsId,
+      studentsAbsentId: studentsAbsentId,
     })
+  }
 
-    for (const studentId of studentsPresentsId) {
-      const student = await this.ORM.models.StudentModel.findById(studentId)
-      if (!student) throw 'Estudiante no encontrado'
+  async getAssistanceByCourseAndDate(courseId: string, date: string, institutionId: string) {
+    const course = await this.courseService.getActiveCourse(courseId)
 
-      if (studentsAbsentId.find((id) => id === studentId)) {
-        console.log('Student already absent')
-        continue
-      }
-
-      assistance.studentsPresents.push(student)
-
-      // TODO: Notification push to representatives
-    }
-
-    for (const studentId of studentsAbsentId) {
-      const student = await this.ORM.models.StudentModel.findById(studentId)
-      if (!student) throw 'Estudiante no encontrado'
-
-      assistance.studentsAbsent.push(student)
-
-      if (studentsPresentsId.find((id) => id === studentId)) {
-        console.log('Student already present')
-        continue
-      }
-
-      // TODO: Notification push to representatives
-    }
-
-    await assistance.save()
-
-    return assistance
+    return await this.ORM.models.AssistanceModel.findOne({
+      course,
+      date: new Date(date)
+    })
   }
 }

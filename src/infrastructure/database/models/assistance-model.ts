@@ -7,8 +7,10 @@ const assistanceSchema = new Schema<Assistance>(
     teacher: { type: Schema.Types.ObjectId, ref: 'Teacher', required: true },
     date: { type: Date, required: true },
     observation: { type: String, required: true },
-    studentsPresents: [{ type: Schema.Types.ObjectId, ref: 'Student', required: true }],
-    studentsAbsent: [{ type: Schema.Types.ObjectId, ref: 'Student', required: true }],
+
+    // Se utilizaran solamente los ID de los estudiantes para ahorrar espacio en la base de datos
+    studentsPresentsId: [{ type: String }],
+    studentsAbsentId: [{ type: String }],
   },
   {
     versionKey: false,

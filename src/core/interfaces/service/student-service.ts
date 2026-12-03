@@ -21,4 +21,9 @@ export interface IStudentService {
    * Obtiene un listado de responsables por ids de estudiantes
    */
   getStudentsRepresentatives(studentsIds: string[], institutionId: string): Promise<ResponsablePerson[]>
+
+  /**
+   * Obtiene un listado de estudiantes por ids
+   */
+  getStudentsByIds(studentsIds: string[], institutionId: string): Promise<Student[]>
 }
