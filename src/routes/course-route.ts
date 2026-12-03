@@ -8,6 +8,7 @@ const controller = Container.get(CourseController)
 
 
 courseRoute.get('/all', jwtUserTeacher, controller.getAll)
+courseRoute.get('/teacher-courses', jwtUserTeacher, controller.getTeacherCourses)
 
 courseRoute.use('/*', jwtUserInstitution)
 courseRoute.post('/', controller.create)

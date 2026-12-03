@@ -1,12 +1,12 @@
 import { CreateCourseDto } from '@/infrastructure/schemas/course-schema'
-import { ICourseRepository } from '@/core/interfaces/service/course-service'
+import { ICourseService } from '@/core/interfaces/service/course-service'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { Course } from '@/core/interfaces/dtos'
 import { InstitutionService } from './institution-service'
 
 @Service()
-export class CourseService implements ICourseRepository {
+export class CourseService implements ICourseService {
   @Inject(() => ORM)
   private readonly ORM!: ORM
 
@@ -105,5 +105,13 @@ export class CourseService implements ICourseRepository {
       .select('student')
 
     return matricules.map((matricule) => matricule.student)
+  }
+
+  async getTeacherCourses(teacherId: string) {
+    const teacher = await this.ORM.models.TeacherModel.findById(teacherId)
+    if (!teacher) throw new Error('Profesor no encontrado')
+
+    const coursesId: string[] = teacher.courses.map((course) => course._id!.toString())
+    return await this.ORM.models.CourseModel.find({ _id: { $in: coursesId } }).select('-institution')
   }
 }

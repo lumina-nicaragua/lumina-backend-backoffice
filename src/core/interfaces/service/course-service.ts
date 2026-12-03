@@ -1,7 +1,7 @@
 import { CreateCourseDto as CourseSchema } from '@/infrastructure/schemas/course-schema'
 import { Course as CourseDto, Student } from '../dtos'
 
-export interface ICourseRepository {
+export interface ICourseService {
   createCourse(course: CourseSchema, institutionId: string): Promise<CourseDto>
   updateCourse(course: CourseSchema, _id: string): Promise<void>
   deleteCourse(courseId: string): Promise<void>
@@ -25,4 +25,11 @@ export interface ICourseRepository {
    * @returns Estudiantes del curso
    */
   getAllStudentsByCourse(courseId: string): Promise<Student[]>
+
+  /**
+   * Obtiene los cursos por teacher
+   * @param teacherId Id del teacher
+   * @returns Cursos del teacher
+   */
+  getTeacherCourses(teacherId: string): Promise<CourseDto[]>
 }

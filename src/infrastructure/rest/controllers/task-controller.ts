@@ -2,7 +2,6 @@ import { Context } from 'hono'
 import { TaskService } from '@/core/services/task-service'
 import {
   ITaskSchema,
-  ITaskGetByAsignature,
   TaskGetByAsignatureSchema
 } from '@/infrastructure/schemas/task-schema'
 import { Inject, Service } from 'typedi'
@@ -14,7 +13,7 @@ export class TaskController {
 
   create = async (c: Context) => {
     const body = await c.req.json()
-    const parsedBody = ITaskSchema.parse(body) as ITaskSchema
+    const parsedBody = ITaskSchema.parse(body)
     const user = c.get('jwtPayload')
 
     return c.json(
@@ -24,7 +23,7 @@ export class TaskController {
 
   getTasksByAsignature = async (c: Context) => {
     const params = await c.req.param()
-    const parsedParams = TaskGetByAsignatureSchema.parse(params) as ITaskGetByAsignature
+    const parsedParams = TaskGetByAsignatureSchema.parse(params)
     return c.json(
       await this.taskService.getTasksByAsignature(parsedParams.asignatureId, parsedParams.courseId)
     )

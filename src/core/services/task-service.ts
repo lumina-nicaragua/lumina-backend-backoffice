@@ -7,6 +7,8 @@ import { TeacherService } from './teacher-service'
 import { DateFormatterAdapter } from '@/infrastructure/adapters/date-formats'
 import { NotificationService } from './notification-service'
 import { Task } from '../interfaces/dtos'
+import { CourseService } from './course-service'
+import { AsignatureService } from './asignature-service'
 
 @Service()
 export class TaskService implements ITaskService {
@@ -24,6 +26,12 @@ export class TaskService implements ITaskService {
 
   @Inject(() => NotificationService)
   private readonly notificationService!: NotificationService
+
+  @Inject(() => CourseService)
+  private readonly courseService!: CourseService
+
+  @Inject(() => AsignatureService)
+  private readonly asignatureService!: AsignatureService
 
   /**
    * Envia notificaciiones a toda el aula/curso y/o 
@@ -47,14 +55,10 @@ export class TaskService implements ITaskService {
   async createTask(payload: ITaskSchema, institutionId: string, teacherId: string) {
     const { courseId, asignatureId, ...task } = payload
     const teacher = await this.teacherService.getTeacherById(teacherId, institutionId)
-
-    const course = await this.orm.models.CourseModel.findById(courseId)
-    if (!course) throw 'Curso no encontrado'
-
-    const asignature = await this.orm.models.AsignatureModel.findById(asignatureId)
-    if (!asignature) throw 'Asignatura no encontrada'
-
+    const course = await this.courseService.getActiveCourse(courseId)
+    const asignature = await this.asignatureService.getAsignatureById(asignatureId)
     const institution = await this.institutionService.getActiveInstitution(institutionId)
+
     const task_created = await this.orm.models.TaskModel.create({
       ...task,
       teacher,
@@ -83,14 +87,12 @@ export class TaskService implements ITaskService {
   }
 
   async getTasksByAsignature(asignatureId: string, courseId: string) {
-    const periodDate = new Date()
-
     const period = await this.orm.models.PeriodModel.findOne({
-      startDate: { $lte: periodDate },
-      endDate: { $gte: periodDate },
+      startDate: { $lte: this.dateFormatterAdapter.toGteAndLteDate().lte },
+      endDate: { $gte: this.dateFormatterAdapter.toGteAndLteDate().gte },
     })
 
-    if (!period) throw 'Periodo no encontrado'
+    if (!period) throw new Error('Periodo no encontrado')
 
     return await this.orm.models.TaskModel.find({
       asignature: { _id: asignatureId },
