@@ -1,10 +1,13 @@
 import { StudentController } from '@/infrastructure/rest/controllers/student-controller'
-import { jwtUserInstitution } from '@/infrastructure/rest/middlewares'
+import { jwtUserInstitution, jwtUserTeacher } from '@/infrastructure/rest/middlewares'
 import { Hono } from 'hono'
 import Container from 'typedi'
 
 export const studentRoute = new Hono()
 const controller = Container.get(StudentController)
+
+studentRoute.get('by-course/:courseId', jwtUserTeacher, controller.getAllByCourseId)
+
 
 studentRoute.use('/*', jwtUserInstitution)
 
