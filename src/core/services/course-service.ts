@@ -17,7 +17,7 @@ export class CourseService implements ICourseService {
     const institution = await this.institutionService.getActiveInstitution(institutionId)
 
     const teacherLead = await this.ORM.models.TeacherModel.findById(course.teacherLeadId)
-    if (!teacherLead) throw 'Profesor titular no encontrado'
+    if (!teacherLead) throw new Error('Profesor titular no encontrado')
 
     const newCourse = await this.ORM.models.CourseModel.create({ ...course, institution, teacherLead })
     return newCourse
@@ -65,7 +65,7 @@ export class CourseService implements ICourseService {
 
   async getActiveCourse(courseId: string) {
     const course = await this.ORM.models.CourseModel.findById(courseId)
-    if (!course) throw 'Curso no encontrado'
+    if (!course) throw new Error('Curso no encontrado')
 
     return course
   }

@@ -11,7 +11,7 @@ export class AssistanceController {
   createAssistance = async (c: Context) => {
     const body = await c.req.json()
     const payload = assistanceSchema.parse(body) as AssitanceSchema
-    const user = c.get('user')
+    const user = c.get('jwtPayload')
 
     return c.json(
       await this.assistanceService.createAssistance(payload, user._id, user.institution)
@@ -20,7 +20,7 @@ export class AssistanceController {
 
   getByCourseId = async (c: Context) => {
     const { courseId, date } = c.req.param()
-    const user = c.get('user')
+    const user = c.get('jwtPayload')
 
     return c.json(
       await this.assistanceService.getAssistanceByCourseAndDate(courseId, date!, user.institution)

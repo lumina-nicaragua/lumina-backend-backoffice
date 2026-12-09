@@ -1,7 +1,7 @@
 import { MatriculeSchema as MatriculeSchema, MatriculeUpdateSchema } from '@/infrastructure/schemas/matricule-schema'
 import { Matricule as MatriculeDto } from '../dtos'
 
-export interface IMatriculeRepository {
+export interface IMatriculeService {
   createMatricule(matricule: MatriculeSchema, institutionId: string): Promise<MatriculeDto>
   updateMatricule(matricule: MatriculeUpdateSchema): Promise<void>
   deleteMatricule(_id: string): Promise<void>

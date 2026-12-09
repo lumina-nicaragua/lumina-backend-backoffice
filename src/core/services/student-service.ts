@@ -6,6 +6,7 @@ import { ORM } from '@/infrastructure/database'
 import { ClientSession } from 'mongoose'
 import { InstitutionService } from './institution-service'
 import { ResponsableRepository } from './responsable-service'
+import { CourseService } from './course-service'
 
 @Service()
 export class StudentService implements IStudentService {
@@ -18,13 +19,20 @@ export class StudentService implements IStudentService {
   @Inject(() => ResponsableRepository)
   private readonly responsableRepository!: ResponsableRepository
 
+  @Inject(() => CourseService)
+  private readonly courseService!: CourseService
+
+  @Inject(() => StudentService)
+  private readonly studentService!: StudentService
+
   private async createEnrollment({ course, institution, student, session }: { course: Course, institution: Institution, student: Student, session: ClientSession }): Promise<void> {
-    const enrollment = await this.ORM.models.EnrollmentModel.findOne({
-      courses: {
-        _id: course._id,
-        institution: institution._id
-      }
-    }, { session })
+    const enrollment = await this.ORM.models.EnrollmentModel.
+      findOne({
+        courses: {
+          _id: course._id,
+          institution: institution._id
+        }
+      })
 
     if (!enrollment) throw 'La matrícula no se encuentra'
 
@@ -48,8 +56,7 @@ export class StudentService implements IStudentService {
       const institution = await this.institutionService.getActiveInstitution(institutionId)
       const responsable = await this.responsableRepository.getActiveResponsable(responsableId)
 
-      const course = await this.ORM.models.CourseModel.findById(courseId)
-      if (!course) throw 'Curso no encontrado'
+      const course = await this.courseService.getActiveCourse(courseId)
 
       const [student] = await this.ORM.models.StudentModel.create(
         [{ ...rest, responsable, institution }],
@@ -68,15 +75,14 @@ export class StudentService implements IStudentService {
   }
 
   async updateStudent(student: StudentUpdateSchema, institutionId: string, studentId: string) {
-    await this.institutionService.getActiveInstitution(institutionId)
-
-    return await this.ORM.models.StudentModel.updateOne({ _id: studentId, institution: { _id: institutionId } }, student)
+    const institution = await this.institutionService.getActiveInstitution(institutionId)
+    return await this.ORM.models.StudentModel.updateOne({ _id: studentId, institution }, student)
   }
 
   async deleteStudent(_id: string, institutionId: string) {
-    await this.institutionService.getActiveInstitution(institutionId)
+    const institution = await this.institutionService.getActiveInstitution(institutionId)
 
-    await this.ORM.models.StudentModel.deleteOne({ _id, institution: { _id: institutionId } })
+    await this.ORM.models.StudentModel.deleteOne({ _id, institution })
   }
 
   async getAllStudents(institutionId: string) {
@@ -87,28 +93,20 @@ export class StudentService implements IStudentService {
 
   async getAllStudentsByCourse(courseId: string, institutionId: string) {
     const institution = await this.institutionService.getActiveInstitution(institutionId)
-
-    const course = await this.ORM.models.CourseModel.findById(courseId)
-    if (!course) throw 'Curso no encontrado'
+    const course = await this.courseService.getActiveCourse(courseId)
 
     const matricules = await this.ORM.models.MatriculeModel
       .find({ course, institution })
 
     const studentsIds = matricules.map(matricule => matricule.student.toString())
 
-    return await this.ORM.models.StudentModel
-      .find({ _id: { $in: studentsIds } })
-      .populate('responsable')
+    return await this.ORM.models.StudentModel.find({ _id: { $in: studentsIds } }).populate('responsable')
   }
 
   async assignStudentToCourse({ courseId, studentId }: AssignToCourseSchema, institutionId: string): Promise<void> {
     const institution = await this.institutionService.getActiveInstitution(institutionId)
-
-    const course = await this.ORM.models.CourseModel.findById(courseId)
-    if (!course) throw 'Curso no encontrado'
-
-    const student = await this.ORM.models.StudentModel.findById(studentId)
-    if (!student) throw 'Estudiante no encontrado'
+    const course = await this.courseService.getActiveCourse(courseId)
+    const student = await this.getActiveStudent(studentId, institutionId)
 
     const matricule = await this.ORM.models.MatriculeModel.findOne({ student, institution })
     if (!matricule) throw 'El estudiante no está asignado a esta institución'
@@ -118,23 +116,18 @@ export class StudentService implements IStudentService {
 
   async getStudentById(_id: string, institutionId: string) {
     await this.institutionService.getActiveInstitution(institutionId)
-
-    return await this.ORM.models.StudentModel
-      .findOne({ _id })
-      .populate('responsable')
+    return await this.ORM.models.StudentModel.findOne({ _id }).populate('responsable')
   }
 
   async getActiveStudent(studentId: string, institutionId: string): Promise<Student> {
     const institution = await this.institutionService.getActiveInstitution(institutionId)
-
-    const student = await this.ORM.models.StudentModel.findById(studentId)
-    if (!student) throw new Error('Estudiante no encontrado')
+    const student = await this.studentService.getActiveStudent(studentId, institutionId)
 
     const matricule = await this.ORM.models.MatriculeModel.findOne({ student, institution })
     if (!matricule) throw new Error('El estudiante no está asignado a esta institución')
     if (matricule.status !== 'active') throw new Error('El estudiante no está activo')
 
-    return student.toJSON()
+    return student
   }
 
   async getStudentRepresentative(studentId: string, institutionId: string) {
