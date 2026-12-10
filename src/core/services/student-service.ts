@@ -25,16 +25,24 @@ export class StudentService implements IStudentService {
   @Inject(() => StudentService)
   private readonly studentService!: StudentService
 
-  private async createEnrollment({ course, institution, student, session }: { course: Course, institution: Institution, student: Student, session: ClientSession }): Promise<void> {
+  private async findEnrollment(courseId: string, institutionId: string) {
     const enrollment = await this.ORM.models.EnrollmentModel.
       findOne({
         courses: {
-          _id: course._id,
-          institution: institution._id
+          _id: courseId,
+          institution: {
+            _id: institutionId
+          }
         }
       })
 
-    if (!enrollment) throw 'La matrícula no se encuentra'
+    if (!enrollment) throw new Error('La matrícula no se encuentra')
+
+    return enrollment
+  }
+
+  private async createMatricule({ course, institution, student, session }: { course: Course, institution: Institution, student: Student, session: ClientSession }): Promise<void> {
+    const enrollment = await this.findEnrollment(course._id!, institution._id!)
 
     await this.ORM.models.MatriculeModel.create(
       [{
@@ -55,7 +63,6 @@ export class StudentService implements IStudentService {
     try {
       const institution = await this.institutionService.getActiveInstitution(institutionId)
       const responsable = await this.responsableRepository.getActiveResponsable(responsableId)
-
       const course = await this.courseService.getActiveCourse(courseId)
 
       const [student] = await this.ORM.models.StudentModel.create(
@@ -63,7 +70,7 @@ export class StudentService implements IStudentService {
         { session }
       )
 
-      await this.createEnrollment({ course, institution, student, session })
+      await this.createMatricule({ course, institution, student, session })
       await session.commitTransaction()
       return student
     } catch (error) {
