@@ -7,7 +7,7 @@ import { CourseService } from './course-service'
 import { StudentService } from './student-service'
 
 @Service()
-export class AssitanceRepository implements IAssistanceService {
+export class AssitanceService implements IAssistanceService {
   @Inject(() => ORM)
   private readonly ORM!: ORM
 

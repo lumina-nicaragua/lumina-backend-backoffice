@@ -4,7 +4,7 @@ import { StudentAssistence } from '@/core/interfaces/dtos/student-assistence';
 import { Inject, Service } from 'typedi';
 import { StudentAssistenceSchema } from '../../infrastructure/schemas/student-assistence-schema';
 import { StudentService } from './student-service';
-import { MatriculeRepository } from './matrciule-service';
+import { MatriculeService } from './matrciule-service';
 import { DateFormatterAdapter } from '@/infrastructure/adapters/date-formats';
 import { Student } from '@/core/interfaces/dtos';
 import { InstitutionService } from './institution-service';
@@ -23,8 +23,8 @@ export class StudentAssistenceRepository implements IStudentAssistenceRepository
   @Inject(() => StudentService)
   private studentRepository!: StudentService
 
-  @Inject(() => MatriculeRepository)
-  private matriculeRepository!: MatriculeRepository
+  @Inject(() => MatriculeService)
+  private matriculeRepository!: MatriculeService
 
   @Inject(() => DateFormatterAdapter)
   private readonly dateFormatterAdapter!: DateFormatterAdapter

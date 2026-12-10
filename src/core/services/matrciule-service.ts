@@ -1,12 +1,12 @@
 import { ORM } from '@/infrastructure/database'
 import { MatriculeSchema, MatriculeUpdateSchema } from '@/infrastructure/schemas/matricule-schema'
-import { IMatriculeRepository } from '@/core/interfaces/service/matrciule-service'
+import { IMatriculeService } from '@/core/interfaces/service/matrciule-service'
 import { Inject, Service } from 'typedi'
 import { Matricule } from '@/core/interfaces/dtos'
 import { InstitutionService } from './institution-service'
 
 @Service()
-export class MatriculeRepository implements IMatriculeRepository {
+export class MatriculeService implements IMatriculeService {
   @Inject(() => ORM)
   private readonly ORM!: ORM
 

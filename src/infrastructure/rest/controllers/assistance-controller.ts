@@ -1,19 +1,29 @@
 import { assistanceSchema, AssitanceSchema } from '@/infrastructure/schemas/assitance-schema'
-import { AssitanceRepository } from '@/core/services/assitance-service'
+import { AssitanceService } from '@/core/services/assitance-service'
 import { Context } from 'hono'
-import { Service } from 'typedi'
+import { Inject, Service } from 'typedi'
 
 @Service()
 export class AssistanceController {
-  constructor(private assistanceService: AssitanceRepository) { }
+  @Inject(() => AssitanceService)
+  private readonly assistanceService!: AssitanceService
 
   createAssistance = async (c: Context) => {
     const body = await c.req.json()
     const payload = assistanceSchema.parse(body) as AssitanceSchema
+    const user = c.get('jwtPayload')
+
     return c.json(
-      await this.assistanceService.createAssistance(payload)
+      await this.assistanceService.createAssistance(payload, user._id, user.institution)
     )
   }
 
-  // getAssistance = async (c: Context) => { }
+  getByCourseId = async (c: Context) => {
+    const { courseId, date } = c.req.param()
+    const user = c.get('jwtPayload')
+
+    return c.json(
+      await this.assistanceService.getAssistanceByCourseAndDate(courseId, date!, user.institution)
+    )
+  }
 }

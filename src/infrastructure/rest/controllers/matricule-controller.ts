@@ -1,10 +1,10 @@
 import { matriculeSchema, MatriculeSchema, MatriculeUpdateSchema } from '@/infrastructure/schemas/matricule-schema'
-import { MatriculeRepository } from '@/core/services/matrciule-service'
+import { MatriculeService } from '@/core/services/matrciule-service'
 import { Context } from 'hono'
 import { Service } from 'typedi'
 @Service()
 export class MatriculeController {
-  constructor(private matriculeService: MatriculeRepository) { }
+  constructor(private matriculeService: MatriculeService) { }
 
   create = async (c: Context) => {
     const body = await c.req.json()

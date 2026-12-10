@@ -19,6 +19,7 @@ import { enrollmentRoute } from './enrollment-route'
 import { studentAssistenceRoute } from './student-assistence-route'
 import { dailyReportRoute } from './daily-report-route'
 import { taskScheduleRoute } from './task-schedule-route'
+import { assistanceRoute } from './assistance-route'
 
 export const router = new Hono()
 
@@ -42,4 +43,4 @@ router.route('/enrollments', enrollmentRoute)
 router.route('/student-assistences', studentAssistenceRoute)
 router.route('/daily-reports', dailyReportRoute)
 router.route('/task-schedules', taskScheduleRoute)
-
+router.route('/assistances', assistanceRoute)
