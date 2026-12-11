@@ -33,6 +33,11 @@ export class AssitanceService implements IAssistanceService {
       studentsAbsentId
     } = assitance
 
+    // verificamos que la fecha sea diferente a la de hoy
+    if (this.dateFormatterAdapter.formatToISOString(date) !== this.dateFormatterAdapter.formatToISOString(new Date())) {
+      throw new Error('La fecha de asistencia debe ser la fecha actual.')
+    }
+
     const course = await this.courseService.getActiveCourse(courseId)
     const teacher = await this.teacherService.getTeacherById(teacherId, institutionId)
 
@@ -57,13 +62,22 @@ export class AssitanceService implements IAssistanceService {
   async getAssistanceByCourseAndDate(courseId: string, date: string, institutionId: string) {
     const course = await this.courseService.getActiveCourse(courseId)
 
-    const assistances = await this.ORM.models.AssistanceModel.find({
-      course,
-      date: {
-        $gte: this.dateFormatterAdapter.toGteAndLteDate(date).gte,
-        $lt: this.dateFormatterAdapter.toGteAndLteDate(date).lte,
-      }
-    })
+    const assistances = await this.ORM.models.AssistanceModel
+      .find({
+        course,
+        date: {
+          $gte: this.dateFormatterAdapter.toGteAndLteDate(date).gte,
+          $lt: this.dateFormatterAdapter.toGteAndLteDate(date).lte,
+        }
+      })
+      .populate({
+        path: 'teacher',
+        select: {
+          _id: 1,
+          name: 1,
+        }
+      })
+      .sort({ date: -1 })
 
     if (!assistances) return []
 
@@ -75,6 +89,7 @@ export class AssitanceService implements IAssistanceService {
 
       response.push({
         _id: assistance!._id.toString(),
+        teacher: assistance!.teacher,
         date: assistance!.date,
         studentsPresents,
         studentsAbsent
