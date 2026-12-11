@@ -25,5 +25,5 @@ export interface IStudentService {
   /**
    * Obtiene un listado de estudiantes por ids
    */
-  getStudentsByIds(studentsIds: string[], institutionId: string): Promise<Student[]>
+  getMinimalStudentsByIds(studentsIds: string[], institutionId: string): Promise<Student[]>
 }
