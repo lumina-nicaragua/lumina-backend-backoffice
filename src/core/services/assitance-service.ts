@@ -24,7 +24,6 @@ export class AssitanceService implements IAssistanceService {
     const {
       courseId,
       date,
-      observation,
       studentsPresentsId,
       studentsAbsentId
     } = assitance
@@ -36,7 +35,6 @@ export class AssitanceService implements IAssistanceService {
       course,
       teacher,
       date: new Date(date),
-      observation,
       studentsPresentsId,
       studentsAbsentId,
     })
