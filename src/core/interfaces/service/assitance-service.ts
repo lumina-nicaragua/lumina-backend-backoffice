@@ -17,5 +17,5 @@ export interface IAssistanceService {
   /**
    * Obtiene la asistencia de un curso por fecha
    */
-  getAssistanceByCourseAndDate(courseId: string, date: string, institutionId: string): Promise<CourseAssistance | null>
+  getAssistanceByCourseAndDate(courseId: string, date: string, institutionId: string): Promise<CourseAssistance[]>
 }

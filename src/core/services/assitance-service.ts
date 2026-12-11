@@ -5,6 +5,8 @@ import { ORM } from '@/infrastructure/database'
 import { TeacherService } from './teacher-service'
 import { CourseService } from './course-service'
 import { StudentService } from './student-service'
+import { CourseAssistance } from '../interfaces/output/course-assistance'
+import { DateFormatterAdapter } from '@/infrastructure/adapters/date-formats'
 
 @Service()
 export class AssitanceService implements IAssistanceService {
@@ -20,6 +22,9 @@ export class AssitanceService implements IAssistanceService {
   @Inject(() => StudentService)
   private readonly studentService!: StudentService
 
+  @Inject(() => DateFormatterAdapter)
+  private readonly dateFormatterAdapter!: DateFormatterAdapter
+
   async createAssistance(assitance: AssitanceSchema, teacherId: string, institutionId: string) {
     const {
       courseId,
@@ -31,10 +36,19 @@ export class AssitanceService implements IAssistanceService {
     const course = await this.courseService.getActiveCourse(courseId)
     const teacher = await this.teacherService.getTeacherById(teacherId, institutionId)
 
+    const now = this.dateFormatterAdapter.getCurrentDateUTC()
+    const assistanceDate = new Date(date)
+    assistanceDate.setUTCHours(
+      now.getUTCHours(),
+      now.getUTCMinutes(),
+      now.getUTCSeconds(),
+      now.getUTCMilliseconds()
+    )
+
     return await this.ORM.models.AssistanceModel.create({
       course,
       teacher,
-      date: new Date(date),
+      date: assistanceDate,
       studentsPresentsId,
       studentsAbsentId,
     })
@@ -43,20 +57,30 @@ export class AssitanceService implements IAssistanceService {
   async getAssistanceByCourseAndDate(courseId: string, date: string, institutionId: string) {
     const course = await this.courseService.getActiveCourse(courseId)
 
-    const assistance = await this.ORM.models.AssistanceModel.findOne({
+    const assistances = await this.ORM.models.AssistanceModel.find({
       course,
-      date: new Date(date)
+      date: {
+        $gte: this.dateFormatterAdapter.toGteAndLteDate(date).gte,
+        $lt: this.dateFormatterAdapter.toGteAndLteDate(date).lte,
+      }
     })
 
-    if (!assistance) return null
+    if (!assistances) return []
 
-    const studentsPresents = await this.studentService.getStudentsByIds(assistance!.studentsPresentsId, institutionId)
-    const studentsAbsent = await this.studentService.getStudentsByIds(assistance!.studentsAbsentId, institutionId)
+    const response: CourseAssistance[] = []
 
-    return {
-      ...assistance,
-      studentsPresents,
-      studentsAbsent
+    for (const assistance of assistances) {
+      const studentsPresents = await this.studentService.getMinimalStudentsByIds(assistance!.studentsPresentsId, institutionId)
+      const studentsAbsent = await this.studentService.getMinimalStudentsByIds(assistance!.studentsAbsentId, institutionId)
+
+      response.push({
+        _id: assistance!._id.toString(),
+        date: assistance!.date,
+        studentsPresents,
+        studentsAbsent
+      })
     }
+
+    return response
   }
 }
