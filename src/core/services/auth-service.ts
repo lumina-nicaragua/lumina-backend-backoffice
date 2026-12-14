@@ -28,7 +28,7 @@ export class AuthRepository implements IAuthRepository {
         updatedAt: 0,
       })
 
-    if (!user) throw 'Usuario no encontrado'
+    if (!user) throw new Error('Usuario no encontrado')
 
     const token = await sign({ ...user.toJSON(), role: UserRoles.ADMIN }, environments.JWT_SECRET_ADMIN)
     return { user, token }
@@ -70,7 +70,7 @@ export class AuthRepository implements IAuthRepository {
         updatedAt: 0,
       })
 
-    if (!user) throw 'Profesor del usuario no encontrado'
+    if (!user) throw new Error('Profesor del usuario no encontrado')
 
     const token = await sign(
       {
