@@ -1,12 +1,16 @@
 import {
   CreateUserInstitutionSchema,
   DeleteUserInstitutionSchema,
+  InstitutionUserStatus,
+  RootUpdateUserInstitutionSchema,
   UpdateUserInstitutionSchema
 } from '@/infrastructure/schemas/user-institution-schema'
 import { createHash } from '@/utils/encrypt'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { InstitutionService } from './institution-service'
+
+const PUBLIC_FIELDS = { password: 0, createdAt: 0, updatedAt: 0 } as const
 
 @Service()
 export class UserInstitutionService {
@@ -16,33 +20,102 @@ export class UserInstitutionService {
   @Inject(() => InstitutionService)
   private readonly institutionService!: InstitutionService
 
+  private async assertEmailAvailable(email: string, excludeId?: string) {
+    const existing = await this.orm.models.UserInstitutionModel.findOne({
+      email,
+      ...(excludeId ? { _id: { $ne: excludeId } } : {})
+    })
+
+    if (existing) throw new Error('El correo ya está registrado')
+  }
+
   async createUserInstitution(payload: CreateUserInstitutionSchema) {
-    const { institutionId, ...rest } = payload
+    const { institutionId, password, status, ...rest } = payload
 
-    const institution = await this.institutionService.getActiveInstitution(institutionId)
+    const institution = await this.orm.models.InstitutionModel.findById(institutionId)
+    if (!institution) throw new Error('Institución no encontrada')
 
-    const userEmailExist = await this.orm.models.UserInstitutionModel.findOne({ email: rest.email })
-    if (userEmailExist) throw 'Email ya registrado'
+    await this.assertEmailAvailable(rest.email)
 
-    const userInstitution = new this.orm.models.UserInstitutionModel({
+    const userInstitution = await this.orm.models.UserInstitutionModel.create({
       ...rest,
-      password: createHash(rest.password),
+      status: status ?? 'active',
+      password: createHash(password),
       institution
     })
 
-    await userInstitution.save()
-    return userInstitution
+    return await this.orm.models.UserInstitutionModel
+      .findById(userInstitution._id)
+      .select({ password: 0 })
+      .populate('institution')
   }
 
   async updateUserInstitution(payload: UpdateUserInstitutionSchema) {
-    const { _id, ...rest } = payload
-    const userInstitution = await this.orm.models.UserInstitutionModel.findByIdAndUpdate(_id, rest, { new: true })
+    const { _id, password, ...rest } = payload
+    const update: Record<string, unknown> = { ...rest }
+
+    if (rest.email) await this.assertEmailAvailable(rest.email, _id)
+    if (password) update.password = createHash(password)
+
+    const userInstitution = await this.orm.models.UserInstitutionModel
+      .findByIdAndUpdate(_id, { $set: update }, { new: true })
+      .select({ password: 0 })
+      .populate('institution')
+
+    if (!userInstitution) throw new Error('Usuario de institución no encontrado')
+    return userInstitution
+  }
+
+  async updateUserInstitutionForRoot(payload: RootUpdateUserInstitutionSchema) {
+    const { _id, institutionId, password, ...rest } = payload
+    const update: Record<string, unknown> = {}
+
+    Object.entries(rest).forEach(([key, value]) => {
+      if (value !== undefined) update[key] = value
+    })
+
+    if (rest.email) await this.assertEmailAvailable(rest.email, _id)
+    if (password) update.password = createHash(password)
+
+    if (institutionId) {
+      const institution = await this.orm.models.InstitutionModel.findById(institutionId)
+      if (!institution) throw new Error('Institución no encontrada')
+      update.institution = institution
+    }
+
+    const userInstitution = await this.orm.models.UserInstitutionModel
+      .findByIdAndUpdate(_id, { $set: update }, { new: true })
+      .select({ password: 0 })
+      .populate('institution')
+
+    if (!userInstitution) throw new Error('Usuario de institución no encontrado')
+    return userInstitution
+  }
+
+  async updateUserInstitutionStatus(_id: string, status: InstitutionUserStatus) {
+    const userInstitution = await this.orm.models.UserInstitutionModel
+      .findByIdAndUpdate(_id, { status }, { new: true })
+      .select({ password: 0 })
+      .populate('institution')
+
+    if (!userInstitution) throw new Error('Usuario de institución no encontrado')
     return userInstitution
   }
 
   async deleteUserInstitution(payload: DeleteUserInstitutionSchema) {
     const { _id } = payload
-    const userInstitution = await this.orm.models.UserInstitutionModel.findByIdAndDelete(_id)
+    const userInstitution = await this.orm.models.UserInstitutionModel
+      .findByIdAndDelete(_id)
+      .select({ password: 0 })
+    if (!userInstitution) throw new Error('Usuario de institución no encontrado')
+    return userInstitution
+  }
+
+  async deleteUserInstitutionForRoot(_id: string) {
+    const userInstitution = await this.orm.models.UserInstitutionModel
+      .findByIdAndDelete(_id)
+      .select({ password: 0 })
+    if (!userInstitution) throw new Error('Usuario de institución no encontrado')
     return userInstitution
   }
 
@@ -52,21 +125,34 @@ export class UserInstitutionService {
         email,
         password: createHash(password)
       })
-      .select({
-        password: 0,
-        createdAt: 0,
-        updatedAt: 0,
-      })
+      .select(PUBLIC_FIELDS)
     return userInstitution
   }
 
   async getUserInstitutionById(id: string) {
-    const userInstitution = await this.orm.models.UserInstitutionModel.findById(id)
+    const userInstitution = await this.orm.models.UserInstitutionModel
+      .findById(id)
+      .select({ password: 0 })
+      .populate('institution')
     return userInstitution
   }
 
   async getAllUserInstitutions() {
-    const userInstitutions = await this.orm.models.UserInstitutionModel.find()
+    const userInstitutions = await this.orm.models.UserInstitutionModel
+      .find()
+      .select({ password: 0 })
+      .populate('institution')
+      .sort({ createdAt: -1 })
+    return userInstitutions
+  }
+
+  async getUserInstitutionsForRoot(institutionId?: string) {
+    const filter = institutionId ? { institution: { _id: institutionId } } : {}
+    const userInstitutions = await this.orm.models.UserInstitutionModel
+      .find(filter)
+      .select({ password: 0 })
+      .populate('institution')
+      .sort({ createdAt: -1 })
     return userInstitutions
   }
 

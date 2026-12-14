@@ -1,4 +1,4 @@
-import { TeacherSchema } from '@/infrastructure/schemas/teacher-schema'
+import { RootTeacherSchema, RootUpdateTeacherSchema, TeacherSchema } from '@/infrastructure/schemas/teacher-schema'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { InstitutionService } from './institution-service'
@@ -102,6 +102,69 @@ export class TeacherService implements ITeacherRepository {
     return teachers
   }
 
+  async getAllTeachersForRoot(institutionId?: string) {
+    const filter = institutionId ? { institution: { _id: institutionId } } : {}
+    const teachers = await this.orm.models.TeacherModel
+      .find(filter)
+      .populate('institution')
+      .populate('asignatures')
+      .populate('courses')
+      .sort({ createdAt: -1 })
+    return teachers
+  }
+
+  async createTeacherForRoot(payload: RootTeacherSchema) {
+    const { institutionId, ...dataTeacher } = payload
+    return this.createTeacher(institutionId, {
+      ...dataTeacher,
+      asignatureIds: [],
+      courseIds: []
+    })
+  }
+
+  async updateTeacherForRoot(_id: string, payload: RootUpdateTeacherSchema) {
+    const { institutionId, ...dataTeacher } = payload
+
+    const update: Record<string, unknown> = {}
+
+    Object.entries(dataTeacher).forEach(([key, value]) => {
+      if (value !== undefined) update[key] = value
+    })
+
+    if (institutionId) {
+      const institution = await this.orm.models.InstitutionModel.findById(institutionId)
+      if (!institution) throw new Error('Institución no encontrada')
+      update.institution = institution
+    }
+
+    const teacher = await this.orm.models.TeacherModel
+      .findByIdAndUpdate(_id, { $set: update }, { new: true })
+      .populate('institution')
+      .populate('asignatures')
+      .populate('courses')
+
+    if (!teacher) throw new Error('Profesor no encontrado')
+    return teacher
+  }
+
+  async updateTeacherStatusForRoot(_id: string, status: 'active' | 'inactive') {
+    const teacher = await this.orm.models.TeacherModel
+      .findByIdAndUpdate(_id, { status }, { new: true })
+      .populate('institution')
+      .populate('asignatures')
+      .populate('courses')
+
+    if (!teacher) throw new Error('Profesor no encontrado')
+    return teacher
+  }
+
+  async deleteTeacherForRoot(_id: string) {
+    const teacher = await this.orm.models.TeacherModel.findByIdAndDelete(_id)
+    if (!teacher) throw new Error('Profesor no encontrado')
+    await this.orm.models.TeacherAuthModel.deleteMany({ teacher: { _id } })
+    return teacher
+  }
+
   async getTeacherById(id: string, institutionId: string) {
     const teacher = await this.orm.models.TeacherModel.findById(id).populate('asignatures')
     const institution = await this.institutionService.getActiveInstitution(institutionId)
@@ -121,6 +184,7 @@ export class TeacherService implements ITeacherRepository {
 
   async deleteTeacher(_id: string) {
     await this.orm.models.TeacherModel.findByIdAndDelete(_id)
+    await this.orm.models.TeacherAuthModel.deleteMany({ teacher: { _id } })
   }
 
   async updatePhoto(teacherId: string, imageName: string) {

@@ -4,6 +4,8 @@ import { userInstitutionRoute } from './user-institution-route'
 import { authRoute } from './auth-route'
 import { userRootRoute } from './user-root-route'
 import { teacherRoute } from './teacher-route'
+import { rootTeacherRoute } from './root-teacher-route'
+import { rootUserInstitutionRoute } from './root-user-institution-route'
 import { matriculeRoute } from './matricule-route'
 import { responsableRoute } from './responsable-route'
 import { studentRoute } from './student-route'
@@ -28,6 +30,8 @@ router.route('/user-institutions', userInstitutionRoute)
 router.route('/auth', authRoute)
 router.route('/user-root', userRootRoute)
 router.route('/teachers', teacherRoute)
+router.route('/root/teachers', rootTeacherRoute)
+router.route('/root/institution-users', rootUserInstitutionRoute)
 router.route('/matricules', matriculeRoute)
 router.route('/responsable', responsableRoute)
 router.route('/students', studentRoute)

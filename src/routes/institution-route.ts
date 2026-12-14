@@ -11,6 +11,7 @@ institutionRoute.use('/*', jwtUserRoot)
 
 institutionRoute.post('/', controller.createInstitution)
 institutionRoute.put('/', controller.updateInstitution)
+institutionRoute.patch('/status', controller.updateInstitutionStatus)
 institutionRoute.delete('/', controller.deleteInstitution)
 
 // institutionRoute.post('/assign-user', controller.assignUserToInstitution)
