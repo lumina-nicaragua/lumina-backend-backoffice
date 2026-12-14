@@ -77,6 +77,7 @@ export class AssitanceService implements IAssistanceService {
           name: 1,
         }
       })
+      .sort({ date: -1 })
 
     if (!assistances) return []
 

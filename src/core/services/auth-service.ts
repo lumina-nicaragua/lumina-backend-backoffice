@@ -28,8 +28,7 @@ export class AuthRepository implements IAuthRepository {
         updatedAt: 0,
       })
 
-    if (!user) throw new Error('Usuario no encontrado')
-    if (user.status !== 'active') throw new Error('Usuario inactivo')
+    if (!user) throw 'Usuario no encontrado'
 
     const token = await sign({ ...user.toJSON(), role: UserRoles.ADMIN }, environments.JWT_SECRET_ADMIN)
     return { user, token }
@@ -45,7 +44,6 @@ export class AuthRepository implements IAuthRepository {
       })
 
     if (!user) throw new Error('Usuario no encontrado')
-    if (user.status !== 'active') throw new Error('Usuario inactivo')
 
     const institution = await this.institutionService.getActiveInstitution(user.institution._id!)
 
@@ -72,7 +70,7 @@ export class AuthRepository implements IAuthRepository {
         updatedAt: 0,
       })
 
-    if (!user) throw new Error('Profesor del usuario no encontrado')
+    if (!user) throw 'Profesor del usuario no encontrado'
 
     const token = await sign(
       {
