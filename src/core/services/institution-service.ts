@@ -3,7 +3,8 @@ import {
   DeleteInstitutionSchema,
   InstitutionSchema,
   RemoveUserFromInstitutionSchema,
-  UpdateInstitutionSchema
+  UpdateInstitutionSchema,
+  UpdateInstitutionStatusSchema
 } from '@/infrastructure/schemas/institution-schema'
 import { IInstitutionRepository } from '@/core/interfaces/service/institution-service'
 import { Inject, Service } from 'typedi'
@@ -15,29 +16,20 @@ export class InstitutionService implements IInstitutionRepository {
   private readonly orm!: ORM
 
   async getInstitutions() {
-    const insitutions = await this.orm.models.InstitutionModel.find()
-    return insitutions
+    const institutions = await this.orm.models.InstitutionModel.find().sort({ createdAt: -1 })
+    return institutions
   }
 
   async getInstitutionById(id: string) {
     const institution = await this.orm.models.InstitutionModel.findById(id)
-      .populate(
-        [
-          {
-            path: 'users',
-            select: {
-              password: 0
-            }
-          }
-        ]
-      )
     return institution
   }
 
   async createInstitution(payload: InstitutionSchema) {
     const institution = await this.orm.models.InstitutionModel.create({
       name: payload.name,
-      logo: payload.logo
+      logo: payload.logo,
+      status: payload.status
     })
 
     return institution
@@ -49,9 +41,27 @@ export class InstitutionService implements IInstitutionRepository {
     return institution
   }
 
+  async updateInstitutionStatus(payload: UpdateInstitutionStatusSchema) {
+    const { _id, status } = payload
+    const institution = await this.orm.models.InstitutionModel.findByIdAndUpdate(_id, { status }, { new: true })
+    if (!institution) throw new Error('Institución no encontrada')
+    return institution
+  }
+
   async deleteInstitution(payload: DeleteInstitutionSchema) {
     const { _id } = payload
+
+    const [teachers, users] = await Promise.all([
+      this.orm.models.TeacherModel.countDocuments({ institution: { _id } }),
+      this.orm.models.UserInstitutionModel.countDocuments({ institution: { _id } })
+    ])
+
+    if (teachers > 0 || users > 0) {
+      throw new Error('No se puede eliminar una institución con profesores o usuarios asignados. Desactívala en su lugar.')
+    }
+
     const institution = await this.orm.models.InstitutionModel.findByIdAndDelete(_id)
+    if (!institution) throw new Error('Institución no encontrada')
     return institution
   }
 

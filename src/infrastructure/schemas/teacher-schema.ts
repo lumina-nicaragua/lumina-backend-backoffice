@@ -23,3 +23,31 @@ export const teacherPhotoSchema = z.object({
 })
 
 export type TeacherPhotoSchema = z.infer<typeof teacherPhotoSchema>
+
+export const rootTeacherSchema = z.object({
+  institutionId: z.string(),
+  name: z.string().min(3).max(128),
+  birthday: z.string().optional(),
+  phoneNumber: z.string().min(6),
+  email: z.email(),
+  status: z.enum(['active', 'inactive']).optional(),
+})
+
+export type RootTeacherSchema = z.infer<typeof rootTeacherSchema>
+
+export const rootUpdateTeacherSchema = z.object({
+  institutionId: z.string().optional(),
+  name: z.string().min(3).max(128).optional(),
+  birthday: z.string().optional(),
+  phoneNumber: z.string().min(6).optional(),
+  email: z.email().optional(),
+  status: z.enum(['active', 'inactive']).optional(),
+})
+
+export type RootUpdateTeacherSchema = z.infer<typeof rootUpdateTeacherSchema>
+
+export const rootTeacherStatusSchema = z.object({
+  status: z.enum(['active', 'inactive']),
+})
+
+export type RootTeacherStatusSchema = z.infer<typeof rootTeacherStatusSchema>

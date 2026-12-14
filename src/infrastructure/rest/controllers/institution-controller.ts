@@ -1,5 +1,6 @@
 import {
   updateInstitutionSchema,
+  updateInstitutionStatusSchema,
   deleteInstitutionSchema,
   assignUserToInstitutionSchema,
   removeUserFromInstitutionSchema,
@@ -8,7 +9,8 @@ import {
   DeleteInstitutionSchema,
   InstitutionSchema,
   institutionSchema,
-  UpdateInstitutionSchema
+  UpdateInstitutionSchema,
+  UpdateInstitutionStatusSchema
 } from '@/infrastructure/schemas/institution-schema'
 import { InstitutionService } from '@/core/services/institution-service'
 import { Context } from 'hono'
@@ -44,6 +46,14 @@ export class InstitutionController {
     const parsedBody = updateInstitutionSchema.parse(body) as UpdateInstitutionSchema
     return c.json(
       await this.institutionService.updateInstitution(parsedBody)
+    )
+  }
+
+  updateInstitutionStatus = async (c: Context) => {
+    const body = await c.req.json()
+    const parsedBody = updateInstitutionStatusSchema.parse(body) as UpdateInstitutionStatusSchema
+    return c.json(
+      await this.institutionService.updateInstitutionStatus(parsedBody)
     )
   }
 
