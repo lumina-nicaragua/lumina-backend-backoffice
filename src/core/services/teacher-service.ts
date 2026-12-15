@@ -21,7 +21,7 @@ export class TeacherService implements ITeacherRepository {
   private readonly emailService!: ResendEmailAdapter
 
   @Inject(() => PasswordResetService)
-  private readonly passwordResetService!: PasswordResetService
+  private readonly passwordResetService!: Pick<PasswordResetService, 'createResetToken'>
 
   /**
    * Envía un correo de bienvenida al profesor con el enlace para establecer su contraseña
@@ -203,5 +203,18 @@ export class TeacherService implements ITeacherRepository {
     const teacher = await this.orm.models.TeacherModel.findOne({ email }).select('_id name email institution')
     if (!teacher) throw new Error('Profesor no encontrado')
     return teacher
+  }
+
+  async getActiveTeacherByEmail(email: string) {
+    return await this.orm.models.TeacherModel
+      .findOne({ email, status: 'active' })
+      .select('_id name email')
+  }
+
+  async updatePassword(teacherId: string, passwordHash: string): Promise<void> {
+    await this.orm.models.TeacherAuthModel.updateOne(
+      { teacher: { _id: teacherId } },
+      { password: passwordHash }
+    )
   }
 }

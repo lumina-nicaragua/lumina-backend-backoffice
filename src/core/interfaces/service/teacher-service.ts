@@ -9,4 +9,6 @@ export interface ITeacherRepository {
   deleteTeacher(id: string, institutionId: string): Promise<void>
   getTeacherByEmail(email: string): Promise<Teacher>
   getTeacherMinimalByEmail(email: string): Promise<Partial<Teacher>>
+  getActiveTeacherByEmail(email: string): Promise<Teacher | null>
+  updatePassword(teacherId: string, passwordHash: string): Promise<void>
 }

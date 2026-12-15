@@ -12,5 +12,6 @@ authRoute.post('/institution', controller.authUserInstitution)
 authRoute.post('/teacher', controller.authTeacher)
 authRoute.post('/logout', controller.logout)
 authRoute.post('/reset-password', controller.resetPassword)
+authRoute.post('/forgot-password', controller.forgotPassword)
 authRoute.get('/me', meAuthMiddleware, controller.me)
 

@@ -15,13 +15,17 @@ interface LuminaWelcomeResetEmailProps {
   name: string;
   email: string;
   resetUrl: string;
+  previewText?: string;
+  heading?: string;
+  intro?: string;
+  buttonText?: string;
 }
 
-export const LuminaWelcomeResetEmail = ({ name, email, resetUrl }: LuminaWelcomeResetEmailProps) => {
+export const LuminaWelcomeResetEmail = ({ name, email, resetUrl, previewText, heading, intro, buttonText }: LuminaWelcomeResetEmailProps) => {
   return (
     <Html>
       <Head />
-      <Preview>Bienvenido a Lúmina — Establezca su contraseña</Preview>
+      <Preview>{previewText ?? 'Bienvenido a Lúmina — Establezca su contraseña'}</Preview>
       <Body style={main}>
         <Container style={container}>
           <Section style={headerSection}>
@@ -30,15 +34,15 @@ export const LuminaWelcomeResetEmail = ({ name, email, resetUrl }: LuminaWelcome
           </Section>
 
           <Section style={contentSection}>
-            <Text style={greetingText}>¡Bienvenido/a, {name}! 👋</Text>
+            <Text style={greetingText}>{heading ?? `¡Bienvenido/a, ${name}! 👋`}</Text>
             <Text style={paragraph}>
-              Se ha creado su cuenta en <strong>Lúmina</strong>. Para completar el registro, debe establecer una contraseña utilizando el siguiente enlace.
+              {intro ?? (<>Se ha creado su cuenta en <strong>Lúmina</strong>. Para completar el registro, debe establecer una contraseña utilizando el siguiente enlace.</>)}
             </Text>
             <Text style={paragraph}>Este enlace es seguro y expirará en una hora.</Text>
 
             <Section style={resetButtonContainer}>
               <Button style={primaryButton} href={resetUrl}>
-                Establecer contraseña
+                {buttonText ?? 'Establecer contraseña'}
               </Button>
             </Section>
 

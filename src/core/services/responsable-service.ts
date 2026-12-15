@@ -17,7 +17,7 @@ export class ResponsableRepository implements IResponsableRepository {
   private emailService!: ResendEmailAdapter
 
   @Inject(() => PasswordResetService)
-  private passwordResetService!: PasswordResetService
+  private passwordResetService!: Pick<PasswordResetService, 'createResetToken'>
 
   async createResponsable(responsable: ResponsablePersonSchema): Promise<ResponsablePerson> {
     const created = await this.ORM.models.ResponsableModel.create(responsable)
@@ -59,6 +59,18 @@ export class ResponsableRepository implements IResponsableRepository {
     const responsable = await this.ORM.models.ResponsableModel.findById(responsableId)
     if (!responsable) throw 'Responsable no encontrado'
     return responsable
+  }
+
+  async getActiveResponsableByEmail(email: string): Promise<ResponsablePerson | null> {
+    const responsable = await this.ORM.models.ResponsableModel
+      .findOne({ email })
+      .select('_id fullName email')
+    if (!responsable || !responsable.email) return null
+    return responsable
+  }
+
+  async updatePassword(_id: string, passwordHash: string): Promise<void> {
+    await this.ORM.models.ResponsableModel.updateOne({ _id }, { password: passwordHash })
   }
 
   async searchResponsable(search: string): Promise<ResponsablePerson[]> {
