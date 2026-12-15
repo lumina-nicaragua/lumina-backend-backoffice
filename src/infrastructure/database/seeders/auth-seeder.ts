@@ -1,10 +1,16 @@
 import 'reflect-metadata'
+import { randomBytes } from 'crypto'
 import mongoose from 'mongoose'
 import { UserRootModel } from '../models/root-user-model'
+import { ResponsableModel } from '../models/responsable-model'
+import { PasswordResetTokenModel } from '../models/password-reset-token-model'
 import { InstitutionModel } from '../models/institution-model'
 import { UserInstitutionModel } from '../models/user-institution-model'
 import { createHash } from '@/utils/encrypt'
 import { environments } from '@/utils/constanst'
+import { Container } from 'typedi'
+import { ResendEmailAdapter } from '@/infrastructure/adapters/email'
+import { LuminaResponsableWelcomeResetEmail } from '@/infrastructure/adapters/email/templates/welcome-responsable-reset'
 
 async function seedAuth() {
   const {
@@ -12,14 +18,16 @@ async function seedAuth() {
     SEED_ROOT_PASSWORD,
     SEED_INSTITUTION_NAME,
     SEED_INSTITUTION_EMAIL,
-    SEED_INSTITUTION_PASSWORD
+    SEED_INSTITUTION_PASSWORD,
+    SEED_PADRE_EMAIL
   } = environments
   if (
     !SEED_ROOT_EMAIL ||
     !SEED_ROOT_PASSWORD ||
     !SEED_INSTITUTION_NAME ||
     !SEED_INSTITUTION_EMAIL ||
-    !SEED_INSTITUTION_PASSWORD
+    !SEED_INSTITUTION_PASSWORD ||
+    !SEED_PADRE_EMAIL
   ) {
     throw new Error('No se han configurado todas las variables de entorno necesarias para el seeding.')
   }
@@ -82,7 +90,48 @@ async function seedAuth() {
       console.log(`Usuario de Institución creado exitosamente: ${instEmail}`)
     }
 
-    console.log('Seeding de autenticación completado con éxito.')
+    // 3. Seed Responsable (Padre) with login
+    const padreEmail = SEED_PADRE_EMAIL
+
+    const existingResponsable = await ResponsableModel.findOne({ email: padreEmail })
+    if (existingResponsable) {
+      console.log(`El responsable (${padreEmail}) ya existe en la base de datos.`)
+    } else {
+      const responsable = await ResponsableModel.create({
+        fullName: 'Padre Principal',
+        identification: 'PADRE-001',
+        email: padreEmail,
+        phoneNumber: '+1 555 000 0000',
+        direction: 'Quito',
+        isEmergencyContact: false,
+        type: 'father',
+      })
+      console.log(`Responsable creado exitosamente: ${padreEmail}`)
+
+      const resetToken = randomBytes(32).toString('hex')
+      await PasswordResetTokenModel.create({
+        userId: responsable._id,
+        type: 'responsable',
+        token: resetToken,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      })
+
+      const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
+      const emailService = Container.get(ResendEmailAdapter)
+      await emailService.sendEmail(
+        {
+          to: responsable.email ?? padreEmail,
+          subject: 'Bienvenido a Lúmina — Establezca su contraseña',
+        },
+        LuminaResponsableWelcomeResetEmail({
+          name: responsable.fullName,
+          email: responsable.email ?? padreEmail,
+          resetUrl
+        })
+      )
+    }
+
+  console.log('Seeding de autenticación completado con éxito.')
   } catch (error) {
     console.error('Error ejecutando el seeder de autenticación:', error)
     process.exitCode = 1
