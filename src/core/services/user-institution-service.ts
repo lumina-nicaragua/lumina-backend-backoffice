@@ -41,37 +41,51 @@ export class UserInstitutionService {
 
   async createUserInstitution(payload: CreateUserInstitutionSchema) {
     const { institutionId, status, ...rest } = payload
+    const session = await this.orm.startSession()
+    session.startTransaction()
 
-    const institution = await this.orm.models.InstitutionModel.findById(institutionId)
-    if (!institution) throw new Error('Institución no encontrada')
+    try {
+      const institution = await this.orm.models.InstitutionModel.findById(institutionId)
+      if (!institution) throw new Error('Institución no encontrada')
 
-    await this.assertEmailAvailable(rest.email)
+      await this.assertEmailAvailable(rest.email)
 
-    const createData: Record<string, unknown> = {
-      ...rest,
-      status: status ?? 'active',
-      institution
+      const createData: Record<string, unknown> = {
+        ...rest,
+        status: status ?? 'active',
+        institution
+      }
+      const [userInstitution] = await this.orm.models.UserInstitutionModel.create([createData], { session })
+
+      const resetToken = await this.passwordResetService.createResetToken(userInstitution._id.toString(), 'institution_user')
+      const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
+
+      await this.emailService.sendEmail(
+        {
+          to: rest.email,
+          subject: 'Bienvenido a Lúmina — Establezca su contraseña',
+        },
+        LuminaInstitutionUserWelcomeResetEmail({
+          name: rest.name,
+          email: rest.email,
+          resetUrl
+        })
+      )
+
+      await session.commitTransaction()
+      await session.endSession()
+
+      return await this.orm.models.UserInstitutionModel
+        .findById(userInstitution._id)
+        .select({ password: 0 })
+        .populate('institution')
+
+    } catch (error) {
+      await session.abortTransaction()
+      throw error
+    } finally {
+      await session.endSession()
     }
-    const userInstitution = await this.orm.models.UserInstitutionModel.create(createData)
-
-    const resetToken = await this.passwordResetService.createResetToken(userInstitution._id.toString(), 'institution_user')
-    const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
-    await this.emailService.sendEmail(
-      {
-        to: rest.email,
-        subject: 'Bienvenido a Lúmina — Establezca su contraseña',
-      },
-      LuminaInstitutionUserWelcomeResetEmail({
-        name: rest.name,
-        email: rest.email,
-        resetUrl
-      })
-    )
-
-    return await this.orm.models.UserInstitutionModel
-      .findById(userInstitution._id)
-      .select({ password: 0 })
-      .populate('institution')
   }
 
   async updateUserInstitution(payload: UpdateUserInstitutionSchema) {

@@ -18,7 +18,7 @@ export class ResendEmailAdapter implements EmailProvider {
     const html = await render(template);
 
     const { data, error } = await this.resend.emails.send({
-      from: 'onboarding@resend.dev',
+      from: environments.EMAIL_FROM,
       to: [payload.to],
       subject: payload.subject,
       html,

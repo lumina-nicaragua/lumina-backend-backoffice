@@ -22,6 +22,7 @@ const {
   FRONTEND_URL_PROFESOR,
   FRONTEND_URL_PADRE,
   RECAPTCHA_SECRET_KEY,
+  EMAIL_FROM,
 } = process.env
 
 export const environments = {
@@ -48,4 +49,5 @@ export const environments = {
   FRONTEND_URL_PROFESOR: FRONTEND_URL_PROFESOR!,
   FRONTEND_URL_PADRE: FRONTEND_URL_PADRE!,
   RECAPTCHA_SECRET_KEY: RECAPTCHA_SECRET_KEY ?? '',
+  EMAIL_FROM: EMAIL_FROM ?? '',
 }
