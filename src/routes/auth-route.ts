@@ -12,8 +12,5 @@ authRoute.post('/institution', controller.authUserInstitution)
 authRoute.post('/teacher', controller.authTeacher)
 authRoute.post('/logout', controller.logout)
 authRoute.post('/reset-password', controller.resetPassword)
-
-// Middleware para /me: intenta validar cualquiera de las cookies de sesión (institution, teacher, root, padre)
-authRoute.get('/me', meAuthMiddleware)
-authRoute.get('/me', controller.me)
+authRoute.get('/me', meAuthMiddleware, controller.me)
 
