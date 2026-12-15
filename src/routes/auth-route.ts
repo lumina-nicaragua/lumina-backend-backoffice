@@ -7,11 +7,13 @@ const controller = Container.get(AuthController)
 export const authRoute = new Hono()
 
 authRoute.post('/root', controller.authUserRoot)
+authRoute.post('/padre', controller.authUserResponsable)
 authRoute.post('/institution', controller.authUserInstitution)
 authRoute.post('/teacher', controller.authTeacher)
 authRoute.post('/logout', controller.logout)
+authRoute.post('/reset-password', controller.resetPassword)
 
-// Middleware para /me: intenta validar cualquiera de las tres cookies de sesión
+// Middleware para /me: intenta validar cualquiera de las cookies de sesión (institution, teacher, root, padre)
 authRoute.get('/me', meAuthMiddleware)
 authRoute.get('/me', controller.me)
 

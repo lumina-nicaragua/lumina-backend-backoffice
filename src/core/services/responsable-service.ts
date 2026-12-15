@@ -2,6 +2,10 @@ import { ResponsablePersonSchema, ResponsablePersonUpdate } from '@/infrastructu
 import { IResponsableRepository } from '@/core/interfaces/service/responsable-service'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
+import { environments } from '@/utils/constanst'
+import { ResendEmailAdapter } from '@/infrastructure/adapters/email'
+import { LuminaResponsableWelcomeResetEmail } from '@/infrastructure/adapters/email/templates/welcome-responsable-reset'
+import { PasswordResetService } from './password-reset-service'
 import { ResponsablePerson } from '@/core/interfaces/dtos'
 
 @Service()
@@ -9,8 +13,28 @@ export class ResponsableRepository implements IResponsableRepository {
   @Inject(() => ORM)
   private ORM!: ORM
 
+  @Inject(() => ResendEmailAdapter)
+  private emailService!: ResendEmailAdapter
+
+  @Inject(() => PasswordResetService)
+  private passwordResetService!: PasswordResetService
+
   async createResponsable(responsable: ResponsablePersonSchema): Promise<ResponsablePerson> {
-    return await this.ORM.models.ResponsableModel.create(responsable)
+    const created = await this.ORM.models.ResponsableModel.create(responsable)
+    const resetToken = await this.passwordResetService.createResetToken(created._id.toString(), 'responsable')
+    const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
+    await this.emailService.sendEmail(
+      {
+        to: responsable.email ?? '',
+        subject: 'Bienvenido a Lúmina — Establezca su contraseña',
+      },
+      LuminaResponsableWelcomeResetEmail({
+        name: responsable.fullName,
+        email: responsable.email ?? '',
+        resetUrl
+      })
+    )
+    return created
   }
 
   async updateResponsable(responsable: ResponsablePersonUpdate) {

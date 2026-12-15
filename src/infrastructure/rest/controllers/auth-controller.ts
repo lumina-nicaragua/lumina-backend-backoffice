@@ -3,6 +3,9 @@ import { AuthRepository } from '@/core/services/auth-service'
 import { Context } from 'hono'
 import { Inject, Service } from 'typedi'
 import { setCookie, deleteCookie } from 'hono/cookie'
+import { resetPasswordSchema, ResetPasswordSchema } from '@/infrastructure/schemas/reset-password-schema'
+import { createHash } from '@/utils/encrypt'
+import { PasswordResetService } from '@/core/services/password-reset-service'
 import { CookieOptions } from 'hono/utils/cookie'
 
 const COOKIE_OPTIONS: CookieOptions = {
@@ -18,6 +21,9 @@ const COOKIE_OPTIONS: CookieOptions = {
 export class AuthController {
   @Inject(() => AuthRepository)
   private authService!: AuthRepository
+
+  @Inject(() => PasswordResetService)
+  private passwordResetService!: PasswordResetService
 
   authUserInstitution = async (c: Context) => {
     const body = await c.req.json()
@@ -41,6 +47,17 @@ export class AuthController {
     return c.json(safeResult)
   }
 
+  authUserResponsable = async (c: Context) => {
+    const body = await c.req.json()
+    const parsedBody = authSchema.parse(body) as AuthSchema
+    const result = await this.authService.loginUserResponsable(parsedBody.email, parsedBody.password)
+
+    setCookie(c, 'token_padre', result.token, COOKIE_OPTIONS)
+
+    const { token: _, ...safeResult } = result
+    return c.json(safeResult)
+  }
+
   authTeacher = async (c: Context) => {
     const body = await c.req.json()
     const parsedBody = authSchema.parse(body) as AuthSchema
@@ -52,10 +69,18 @@ export class AuthController {
     return c.json(safeResult)
   }
 
+  resetPassword = async (c: Context) => {
+    const body = await c.req.json()
+    const parsedBody = resetPasswordSchema.parse(body) as ResetPasswordSchema
+    await this.passwordResetService.setPassword(parsedBody.token, createHash(parsedBody.password))
+    return c.json({ message: 'Contraseña establecida correctamente' })
+  }
+
   logout = async (c: Context) => {
     deleteCookie(c, 'token_institution', { path: '/' })
     deleteCookie(c, 'token_root', { path: '/' })
     deleteCookie(c, 'token_teacher', { path: '/' })
+    deleteCookie(c, 'token_padre', { path: '/' })
     return c.json({ message: 'Sesión cerrada correctamente' })
   }
 
