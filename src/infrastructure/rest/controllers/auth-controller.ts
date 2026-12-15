@@ -3,7 +3,11 @@ import { AuthRepository } from '@/core/services/auth-service'
 import { Context } from 'hono'
 import { Inject, Service } from 'typedi'
 import { setCookie, deleteCookie } from 'hono/cookie'
+import { resetPasswordSchema, ResetPasswordSchema } from '@/infrastructure/schemas/reset-password-schema'
+import { createHash } from '@/utils/encrypt'
+import { PasswordResetService } from '@/core/services/password-reset-service'
 import { CookieOptions } from 'hono/utils/cookie'
+import { RecaptchaAdapter } from '@/infrastructure/adapters/recaptcha'
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
@@ -14,17 +18,30 @@ const COOKIE_OPTIONS: CookieOptions = {
   maxAge: 60 * 60 * 24 * 7, // 7 días
 }
 
+const types_token = {
+  INSTITUTION: 'token_institution',
+  ROOT: 'token_root',
+  TEACHER: 'token_teacher',
+  RESPONSIBLE: 'token_padre',
+}
+
 @Service()
 export class AuthController {
   @Inject(() => AuthRepository)
   private authService!: AuthRepository
+
+  @Inject(() => PasswordResetService)
+  private passwordResetService!: PasswordResetService
+
+  @Inject(() => RecaptchaAdapter)
+  private recaptchaAdapter!: RecaptchaAdapter
 
   authUserInstitution = async (c: Context) => {
     const body = await c.req.json()
     const parsedBody = authSchema.parse(body) as AuthSchema
     const result = await this.authService.loginUserInstitution(parsedBody.email, parsedBody.password)
 
-    setCookie(c, 'token_institution', result.token, COOKIE_OPTIONS)
+    setCookie(c, types_token.INSTITUTION, result.token, COOKIE_OPTIONS)
 
     const { token: _, ...safeResult } = result
     return c.json(safeResult)
@@ -35,7 +52,18 @@ export class AuthController {
     const parsedBody = authSchema.parse(body) as AuthSchema
     const result = await this.authService.loginUserRoot(parsedBody.email, parsedBody.password)
 
-    setCookie(c, 'token_root', result.token, COOKIE_OPTIONS)
+    setCookie(c, types_token.ROOT, result.token, COOKIE_OPTIONS)
+
+    const { token: _, ...safeResult } = result
+    return c.json(safeResult)
+  }
+
+  authUserResponsable = async (c: Context) => {
+    const body = await c.req.json()
+    const parsedBody = authSchema.parse(body) as AuthSchema
+    const result = await this.authService.loginUserResponsable(parsedBody.email, parsedBody.password)
+
+    setCookie(c, types_token.RESPONSIBLE, result.token, COOKIE_OPTIONS)
 
     const { token: _, ...safeResult } = result
     return c.json(safeResult)
@@ -46,23 +74,27 @@ export class AuthController {
     const parsedBody = authSchema.parse(body) as AuthSchema
     const result = await this.authService.loginTeacher(parsedBody.email, parsedBody.password)
 
-    setCookie(c, 'token_teacher', result.token, COOKIE_OPTIONS)
+    setCookie(c, types_token.TEACHER, result.token, COOKIE_OPTIONS)
 
     const { token: _, ...safeResult } = result
     return c.json(safeResult)
   }
 
+  resetPassword = async (c: Context) => {
+    const body = await c.req.json()
+    const parsedBody = resetPasswordSchema.parse(body) as ResetPasswordSchema
+    await this.recaptchaAdapter.verify(parsedBody.recaptchaToken)
+    await this.passwordResetService.setPassword(parsedBody.token, createHash(parsedBody.password))
+    return c.json({ message: 'Contraseña establecida correctamente' })
+  }
+
   logout = async (c: Context) => {
-    deleteCookie(c, 'token_institution', { path: '/' })
-    deleteCookie(c, 'token_root', { path: '/' })
-    deleteCookie(c, 'token_teacher', { path: '/' })
+    for (const token of Object.values(types_token)) {
+      deleteCookie(c, token, { path: '/' })
+    }
+
     return c.json({ message: 'Sesión cerrada correctamente' })
   }
 
-  me = async (c: Context) => {
-    // El payload JWT ya fue validado por el middleware JWT
-    // y está disponible en c.get('jwtPayload')
-    const payload = c.get('jwtPayload')
-    return c.json({ user: payload })
-  }
+  me = async (c: Context) => c.json({ user: c.get('jwtPayload') })
 }

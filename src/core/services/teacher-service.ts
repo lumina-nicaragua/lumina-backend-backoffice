@@ -2,13 +2,12 @@ import { RootTeacherSchema, RootUpdateTeacherSchema, TeacherSchema } from '@/inf
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { InstitutionService } from './institution-service'
+import { PasswordResetService } from './password-reset-service'
 import { ITeacherRepository } from '@/core/interfaces/service/teacher-service'
 import { Institution, Teacher } from '@/core/interfaces/dtos'
 import { ResendEmailAdapter } from '@/infrastructure/adapters/email'
-import { LuminaTeacherWelcomeEmail } from '@/infrastructure/adapters/email/templates/welcome-teacher'
-import { generateRandomPassword } from '@/utils/password'
+import { LuminaTeacherWelcomeResetEmail } from '@/infrastructure/adapters/email/templates/welcome-teacher-reset'
 import { environments } from '@/utils/constanst'
-import { createHash } from '@/utils/encrypt'
 
 @Service()
 export class TeacherService implements ITeacherRepository {
@@ -21,22 +20,25 @@ export class TeacherService implements ITeacherRepository {
   @Inject(() => ResendEmailAdapter)
   private readonly emailService!: ResendEmailAdapter
 
+  @Inject(() => PasswordResetService)
+  private readonly passwordResetService!: PasswordResetService
+
   /**
-   * Envía un correo de bienvenida al profesor
+   * Envía un correo de bienvenida al profesor con el enlace para establecer su contraseña
    * @param teacher profesor
-   * @param temporaryPassword contraseña temporal
    */
-  private async sendWelcomeEmail(teacher: Teacher, temporaryPassword: string) {
+  private async sendWelcomeEmail(teacher: Teacher) {
+    const resetToken = await this.passwordResetService.createResetToken(teacher._id!.toString(), 'teacher')
+    const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
     await this.emailService.sendEmail(
       {
         to: teacher.email,
-        subject: 'Bienvenido a Lumina',
+        subject: 'Bienvenido a Lumina — Establezca su contraseña',
       },
-      LuminaTeacherWelcomeEmail({
-        teacherName: teacher.name,
+      LuminaTeacherWelcomeResetEmail({
+        name: teacher.name,
         email: teacher.email,
-        temporaryPassword,
-        loginUrl: environments.FRONTEND_URL
+        resetUrl
       })
     )
   }
@@ -70,10 +72,9 @@ export class TeacherService implements ITeacherRepository {
       const asignatures = await this.orm.models.AsignatureModel.find({ _id: { $in: asignatureIds } })
       const courses = await this.orm.models.CourseModel.find({ _id: { $in: courseIds } })
       const [teacher] = await this.orm.models.TeacherModel.create([{ ...dataTeacher, institution, asignatures, courses }], { session })
-      const temporaryPassword = generateRandomPassword()
 
-      await this.orm.models.TeacherAuthModel.create([{ teacher, password: createHash(temporaryPassword) }], { session })
-      await this.sendWelcomeEmail(teacher, temporaryPassword)
+      await this.orm.models.TeacherAuthModel.create([{ teacher }], { session })
+      await this.sendWelcomeEmail(teacher)
       await session.commitTransaction()
 
       return teacher

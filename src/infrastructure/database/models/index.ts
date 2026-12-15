@@ -7,6 +7,7 @@ import { NotificationModel } from './notification-model'
 import { ObservationModel } from './observation-model'
 import { PeriodModel } from './period-model'
 import { ResponsableModel } from './responsable-model'
+import { PasswordResetTokenModel } from './password-reset-token-model'
 import { UserRootModel } from './root-user-model'
 import { StudentModel } from './student-model'
 import { TaskModel } from './task-model'
@@ -33,6 +34,7 @@ export {
   ObservationModel,
   PeriodModel,
   ResponsableModel,
+  PasswordResetTokenModel,
   UserRootModel,
   StudentModel,
   TaskModel,
@@ -60,6 +62,7 @@ export type ModelORM = {
   ObservationModel: typeof ObservationModel,
   PeriodModel: typeof PeriodModel,
   ResponsableModel: typeof ResponsableModel,
+  PasswordResetTokenModel: typeof PasswordResetTokenModel,
   UserRootModel: typeof UserRootModel,
   StudentModel: typeof StudentModel,
   TaskModel: typeof TaskModel,

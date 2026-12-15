@@ -6,6 +6,10 @@ import {
   UpdateUserInstitutionSchema
 } from '@/infrastructure/schemas/user-institution-schema'
 import { createHash } from '@/utils/encrypt'
+import { environments } from '@/utils/constanst'
+import { ResendEmailAdapter } from '@/infrastructure/adapters/email'
+import { LuminaInstitutionUserWelcomeResetEmail } from '@/infrastructure/adapters/email/templates/welcome-institution-user-reset'
+import { PasswordResetService } from './password-reset-service'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { InstitutionService } from './institution-service'
@@ -20,6 +24,12 @@ export class UserInstitutionService {
   @Inject(() => InstitutionService)
   private readonly institutionService!: InstitutionService
 
+  @Inject(() => ResendEmailAdapter)
+  private readonly emailService!: ResendEmailAdapter
+
+  @Inject(() => PasswordResetService)
+  private readonly passwordResetService!: PasswordResetService
+
   private async assertEmailAvailable(email: string, excludeId?: string) {
     const existing = await this.orm.models.UserInstitutionModel.findOne({
       email,
@@ -30,33 +40,59 @@ export class UserInstitutionService {
   }
 
   async createUserInstitution(payload: CreateUserInstitutionSchema) {
-    const { institutionId, password, status, ...rest } = payload
+    const { institutionId, status, ...rest } = payload
+    const session = await this.orm.startSession()
+    session.startTransaction()
 
-    const institution = await this.orm.models.InstitutionModel.findById(institutionId)
-    if (!institution) throw new Error('Institución no encontrada')
+    try {
+      const institution = await this.orm.models.InstitutionModel.findById(institutionId)
+      if (!institution) throw new Error('Institución no encontrada')
 
-    await this.assertEmailAvailable(rest.email)
+      await this.assertEmailAvailable(rest.email)
 
-    const userInstitution = await this.orm.models.UserInstitutionModel.create({
-      ...rest,
-      status: status ?? 'active',
-      password: createHash(password),
-      institution
-    })
+      const createData: Record<string, unknown> = {
+        ...rest,
+        status: status ?? 'active',
+        institution
+      }
+      const [userInstitution] = await this.orm.models.UserInstitutionModel.create([createData], { session })
 
-    return await this.orm.models.UserInstitutionModel
-      .findById(userInstitution._id)
-      .select({ password: 0 })
-      .populate('institution')
+      const resetToken = await this.passwordResetService.createResetToken(userInstitution._id.toString(), 'institution_user')
+      const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
+
+      await this.emailService.sendEmail(
+        {
+          to: rest.email,
+          subject: 'Bienvenido a Lúmina — Establezca su contraseña',
+        },
+        LuminaInstitutionUserWelcomeResetEmail({
+          name: rest.name,
+          email: rest.email,
+          resetUrl
+        })
+      )
+
+      await session.commitTransaction()
+      await session.endSession()
+
+      return await this.orm.models.UserInstitutionModel
+        .findById(userInstitution._id)
+        .select({ password: 0 })
+        .populate('institution')
+
+    } catch (error) {
+      await session.abortTransaction()
+      throw error
+    } finally {
+      await session.endSession()
+    }
   }
 
   async updateUserInstitution(payload: UpdateUserInstitutionSchema) {
-    const { _id, password, ...rest } = payload
+    const { _id, ...rest } = payload
     const update: Record<string, unknown> = { ...rest }
 
     if (rest.email) await this.assertEmailAvailable(rest.email, _id)
-    if (password) update.password = createHash(password)
-
     const userInstitution = await this.orm.models.UserInstitutionModel
       .findByIdAndUpdate(_id, { $set: update }, { new: true })
       .select({ password: 0 })
@@ -67,7 +103,7 @@ export class UserInstitutionService {
   }
 
   async updateUserInstitutionForRoot(payload: RootUpdateUserInstitutionSchema) {
-    const { _id, institutionId, password, ...rest } = payload
+    const { _id, institutionId, ...rest } = payload
     const update: Record<string, unknown> = {}
 
     Object.entries(rest).forEach(([key, value]) => {
@@ -75,8 +111,6 @@ export class UserInstitutionService {
     })
 
     if (rest.email) await this.assertEmailAvailable(rest.email, _id)
-    if (password) update.password = createHash(password)
-
     if (institutionId) {
       const institution = await this.orm.models.InstitutionModel.findById(institutionId)
       if (!institution) throw new Error('Institución no encontrada')

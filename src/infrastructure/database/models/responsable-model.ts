@@ -9,6 +9,7 @@ const responsableSchema = new Schema<ResponsablePerson>(
     phoneNumber: { type: String, required: true, unique: true },
     direction: { type: String, required: true },
     isEmergencyContact: { type: Boolean, required: true, default: false },
+    password: { type: String, required: false },
     type: {
       type: String,
       enum: ['father', 'mother', 'grandfather', 'uncle', 'other'],

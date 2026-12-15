@@ -35,6 +35,21 @@ export class AuthRepository implements IAuthRepository {
     return { user, token }
   }
 
+  async loginUserResponsable(email: string, password: string) {
+    const user = await this.orm.models.ResponsableModel
+      .findOne({ email, password: createHash(password) })
+      .select({
+        password: 0,
+        createdAt: 0,
+        updatedAt: 0,
+      })
+
+    if (!user) throw new Error('Usuario no encontrado')
+
+    const token = await sign({ ...user.toJSON(), role: UserRoles.RESPONSABLE }, environments.JWT_SECRET_USER_RESPONSABLE)
+    return { user, token }
+  }
+
   async loginUserInstitution(email: string, password: string) {
     const user = await this.orm.models.UserInstitutionModel
       .findOneAndUpdate({ email, password: createHash(password) }, { lastLogin: new Date() }, { new: true })

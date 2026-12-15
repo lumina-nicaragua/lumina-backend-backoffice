@@ -7,4 +7,5 @@ export type ResponsablePerson = {
   direction: string
   isEmergencyContact: boolean
   type: 'father' | 'mother' | 'grandfather' | 'uncle' | 'other'
+  password?: string
 }

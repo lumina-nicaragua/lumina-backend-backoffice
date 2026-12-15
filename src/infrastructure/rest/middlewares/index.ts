@@ -27,15 +27,19 @@ export const jwtUserTeacher = makeJwtCookieMiddleware('token_teacher', environme
 export const jwtUserStudent = jwt({ secret: environments.JWT_SECRET_USER_STUDENT })
 export const jwtUserResponsable = jwt({ secret: environments.JWT_SECRET_USER_RESPONSABLE })
 
+export const jwtUserResponsableCookie = makeJwtCookieMiddleware('token_padre', environments.JWT_SECRET_USER_RESPONSABLE)
+
 export const meAuthMiddleware = createMiddleware(async (c, next) => {
   const tokenInstitution = getCookie(c, 'token_institution')
   const tokenTeacher = getCookie(c, 'token_teacher')
   const tokenRoot = getCookie(c, 'token_root')
+  const tokenPadre = getCookie(c, 'token_padre')
 
   const tokenCandidates: Array<{ token: string; secret: string }> = [
     { token: tokenInstitution ?? '', secret: environments.JWT_SECRET_USER_INSTITUTION },
     { token: tokenTeacher ?? '', secret: environments.JWT_SECRET_USER_TEACHER },
     { token: tokenRoot ?? '', secret: environments.JWT_SECRET_ADMIN },
+    { token: tokenPadre ?? '', secret: environments.JWT_SECRET_USER_RESPONSABLE },
   ]
 
   for (const { token, secret } of tokenCandidates) {
