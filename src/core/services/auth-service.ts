@@ -7,6 +7,8 @@ import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { InstitutionService } from './institution-service'
 import { TeacherService } from './teacher-service'
+import { PasswordResetService } from './password-reset-service'
+import { UserType } from '@/core/interfaces/dtos/password-reset-token'
 
 @Service()
 export class AuthRepository implements IAuthRepository {
@@ -18,6 +20,9 @@ export class AuthRepository implements IAuthRepository {
 
   @Inject(() => TeacherService)
   private teacherService!: TeacherService
+
+  @Inject(() => PasswordResetService)
+  private passwordResetService!: PasswordResetService
 
   async loginUserRoot(email: string, password: string) {
     const user = await this.orm.models.UserRootModel
@@ -98,5 +103,9 @@ export class AuthRepository implements IAuthRepository {
     )
 
     return { teacher, token, institution }
+  }
+
+  async requestPasswordReset(email: string, role: UserType) {
+    await this.passwordResetService.requestPasswordReset(email, role)
   }
 }

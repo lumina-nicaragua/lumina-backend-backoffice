@@ -8,6 +8,7 @@ import { createHash } from '@/utils/encrypt'
 import { PasswordResetService } from '@/core/services/password-reset-service'
 import { CookieOptions } from 'hono/utils/cookie'
 import { RecaptchaAdapter } from '@/infrastructure/adapters/recaptcha'
+import { forgotPasswordSchema, ForgotPasswordSchema } from '@/infrastructure/schemas/forgot-password-schema'
 
 const COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
@@ -86,6 +87,14 @@ export class AuthController {
     await this.recaptchaAdapter.verify(parsedBody.recaptchaToken)
     await this.passwordResetService.setPassword(parsedBody.token, createHash(parsedBody.password))
     return c.json({ message: 'Contraseña establecida correctamente' })
+  }
+
+  forgotPassword = async (c: Context) => {
+    const body = await c.req.json()
+    const parsedBody = forgotPasswordSchema.parse(body) as ForgotPasswordSchema
+    await this.recaptchaAdapter.verify(parsedBody.recaptchaToken)
+    await this.authService.requestPasswordReset(parsedBody.email, parsedBody.role)
+    return c.json({ message: 'Si el correo existe, recibirás un enlace para restablecer tu contraseña.' })
   }
 
   logout = async (c: Context) => {

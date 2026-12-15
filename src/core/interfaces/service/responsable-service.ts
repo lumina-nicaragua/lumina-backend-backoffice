@@ -8,6 +8,8 @@ export interface IResponsableRepository {
   getAllResponsables(): Promise<ResponsablePerson[]>
   getResponsableById(id: string): Promise<ResponsablePerson | null>
   getActiveResponsable(id: string): Promise<ResponsablePerson>
+  getActiveResponsableByEmail(email: string): Promise<ResponsablePerson | null>
+  updatePassword(id: string, passwordHash: string): Promise<void>
   searchResponsable(search: string): Promise<ResponsablePerson[]>
 
   /**

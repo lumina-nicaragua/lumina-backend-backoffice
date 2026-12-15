@@ -28,7 +28,7 @@ export class UserInstitutionService {
   private readonly emailService!: ResendEmailAdapter
 
   @Inject(() => PasswordResetService)
-  private readonly passwordResetService!: PasswordResetService
+  private readonly passwordResetService!: Pick<PasswordResetService, 'createResetToken'>
 
   private async assertEmailAvailable(email: string, excludeId?: string) {
     const existing = await this.orm.models.UserInstitutionModel.findOne({
@@ -195,5 +195,15 @@ export class UserInstitutionService {
     if (!user) throw new Error('Usuario no encontrado')
     if (user.status !== 'active') throw new Error('Usuario inactivo')
     return user
+  }
+
+  async getActiveUserInstitutionByEmail(email: string) {
+    return await this.orm.models.UserInstitutionModel
+      .findOne({ email, status: 'active' })
+      .select('_id name email')
+  }
+
+  async updatePassword(_id: string, passwordHash: string): Promise<void> {
+    await this.orm.models.UserInstitutionModel.updateOne({ _id }, { password: passwordHash })
   }
 }
