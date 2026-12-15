@@ -1,8 +1,9 @@
+import { PasswordResetToken } from '@/core/interfaces/dtos/password-reset-token'
 import { model, Schema } from 'mongoose'
 
-const passwordResetTokenSchema = new Schema(
+const passwordResetTokenSchema = new Schema<PasswordResetToken>(
   {
-    userId: { type: Schema.Types.ObjectId, required: true },
+    userId: { type: String, required: true },
     type: { type: String, enum: ['teacher', 'institution_user', 'responsable'], required: true },
     token: { type: String, required: true, unique: true },
     expiresAt: { type: Date, required: true },
