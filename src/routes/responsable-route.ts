@@ -13,5 +13,5 @@ responsableRoute.get('/search', controller.search)
 responsableRoute.get('/:id', controller.getById)
 responsableRoute.post('/', controller.create)
 responsableRoute.put('/', controller.update)
-responsableRoute.delete('/', controller.delete)
+// responsableRoute.delete('/', controller.delete)
 

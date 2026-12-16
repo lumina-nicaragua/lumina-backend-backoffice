@@ -51,7 +51,13 @@ export class AuthRepository implements IAuthRepository {
 
     if (!user) throw new Error('Usuario no encontrado')
 
-    const token = await sign({ ...user.toJSON(), role: UserRoles.RESPONSABLE }, environments.JWT_SECRET_USER_RESPONSABLE)
+    const token = await sign(
+      {
+        ...user.toJSON(),
+        role: UserRoles.RESPONSABLE
+      },
+      environments.JWT_SECRET_USER_RESPONSABLE
+    )
     return { user, token }
   }
 

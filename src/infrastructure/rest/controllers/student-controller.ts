@@ -66,4 +66,11 @@ export class StudentController {
       await this.studentService.assignStudentToCourse(parsedBody, user.institution)
     )
   }
+
+  getByResponsable = async (c: Context) => {
+    const user = c.get('jwtPayload')
+    return c.json(
+      await this.studentService.getStudensByResponsable(user._id)
+    )
+  }
 }

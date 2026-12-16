@@ -2,7 +2,7 @@ import { ResponsablePersonSchema, ResponsablePersonUpdate } from '@/infrastructu
 import { ResponsablePerson } from '../dtos'
 
 export interface IResponsableRepository {
-  createResponsable(responsable: ResponsablePersonSchema): Promise<ResponsablePerson>
+  createResponsable(responsable: ResponsablePersonSchema, institutionId: string): Promise<ResponsablePerson>
   updateResponsable(responsable: ResponsablePersonUpdate): Promise<void>
   deleteResponsable(id: string): Promise<void>
   getAllResponsables(): Promise<ResponsablePerson[]>
@@ -17,4 +17,9 @@ export interface IResponsableRepository {
    * @param courseId id del curso
    */
   getResponsablesByCourse(courseId: string): Promise<ResponsablePerson[]>
+
+  /**
+   * Obtiene un responsable activo por id y institución
+   */
+  getActiveResponsableById(responsableId: string, institutionId: string): Promise<ResponsablePerson>
 }

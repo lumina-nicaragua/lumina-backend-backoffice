@@ -1,5 +1,5 @@
 import { ResponsablePersonSchema, ResponsablePersonUpdate } from '@/infrastructure/schemas/responsable-schema'
-import { IResponsableRepository } from '@/core/interfaces/service/responsable-service'
+import { IResponsableRepository as IResponsableService } from '@/core/interfaces/service/responsable-service'
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { environments } from '@/utils/constanst'
@@ -7,11 +7,15 @@ import { ResendEmailAdapter } from '@/infrastructure/adapters/email'
 import { LuminaResponsableWelcomeResetEmail } from '@/infrastructure/adapters/email/templates/welcome-responsable-reset'
 import { PasswordResetService } from './password-reset-service'
 import { ResponsablePerson } from '@/core/interfaces/dtos'
+import { InstitutionService } from './institution-service'
 
 @Service()
-export class ResponsableRepository implements IResponsableRepository {
+export class ResponsableService implements IResponsableService {
   @Inject(() => ORM)
   private ORM!: ORM
+
+  @Inject(() => InstitutionService)
+  private readonly institutionService!: InstitutionService
 
   @Inject(() => ResendEmailAdapter)
   private emailService!: ResendEmailAdapter
@@ -19,10 +23,7 @@ export class ResponsableRepository implements IResponsableRepository {
   @Inject(() => PasswordResetService)
   private passwordResetService!: Pick<PasswordResetService, 'createResetToken'>
 
-  async createResponsable(responsable: ResponsablePersonSchema): Promise<ResponsablePerson> {
-    const created = await this.ORM.models.ResponsableModel.create(responsable)
-    const resetToken = await this.passwordResetService.createResetToken(created._id.toString(), 'responsable')
-    const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
+  private async sendWelcomeMail(responsable: ResponsablePerson, resetUrl: string) {
     await this.emailService.sendEmail(
       {
         to: responsable.email ?? '',
@@ -34,7 +35,15 @@ export class ResponsableRepository implements IResponsableRepository {
         resetUrl
       })
     )
-    return created
+  }
+
+  async createResponsable(responsable: ResponsablePersonSchema, institutionId: string): Promise<ResponsablePerson> {
+    const institution = await this.institutionService.getActiveInstitution(institutionId)
+    const ResponsablePersonCreated = await this.ORM.models.ResponsableModel.create({ ...responsable, institution })
+    const resetToken = await this.passwordResetService.createResetToken(ResponsablePersonCreated._id.toString(), 'responsable')
+    const resetUrl = `${environments.FRONTEND_URL}/reset-password?token=${resetToken}`
+    await this.sendWelcomeMail(ResponsablePersonCreated, resetUrl)
+    return ResponsablePersonCreated
   }
 
   async updateResponsable(responsable: ResponsablePersonUpdate) {
@@ -98,5 +107,11 @@ export class ResponsableRepository implements IResponsableRepository {
     return await this.ORM.models.ResponsableModel.find({
       _id: { $in: students.map(s => s.responsable?._id!) }
     })
+  }
+
+  async getActiveResponsableById(responsableId: string): Promise<ResponsablePerson> {
+    const responsable = await this.ORM.models.ResponsableModel.findById(responsableId)
+    if (!responsable) throw new Error('No se encontró el usuario responsable')
+    return responsable
   }
 }

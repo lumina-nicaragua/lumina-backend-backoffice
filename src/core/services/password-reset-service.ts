@@ -7,7 +7,7 @@ import { LuminaWelcomeResetEmail } from '@/infrastructure/adapters/email/templat
 import { environments } from '@/utils/constanst'
 import { UserInstitutionService } from './user-institution-service'
 import { TeacherService } from './teacher-service'
-import { ResponsableRepository } from './responsable-service'
+import { ResponsableService } from './responsable-service'
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000
 
@@ -27,8 +27,8 @@ export class PasswordResetService {
   @Inject(() => TeacherService)
   private readonly teacherService!: Pick<TeacherService, 'getActiveTeacherByEmail' | 'updatePassword'>
 
-  @Inject(() => ResponsableRepository)
-  private readonly responsableRepository!: Pick<ResponsableRepository, 'getActiveResponsableByEmail' | 'updatePassword'>
+  @Inject(() => ResponsableService)
+  private readonly responsableRepository!: Pick<ResponsableService, 'getActiveResponsableByEmail' | 'updatePassword'>
 
   async createResetToken(userId: string, type: UserType): Promise<string> {
     const token = randomBytes(32).toString('hex')

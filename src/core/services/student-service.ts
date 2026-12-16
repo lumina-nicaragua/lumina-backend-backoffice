@@ -5,7 +5,7 @@ import { IStudentService } from '@/core/interfaces/service/student-service'
 import { ORM } from '@/infrastructure/database'
 import { ClientSession } from 'mongoose'
 import { InstitutionService } from './institution-service'
-import { ResponsableRepository } from './responsable-service'
+import { ResponsableService } from './responsable-service'
 import { CourseService } from './course-service'
 
 @Service()
@@ -16,14 +16,17 @@ export class StudentService implements IStudentService {
   @Inject(() => InstitutionService)
   private readonly institutionService!: InstitutionService
 
-  @Inject(() => ResponsableRepository)
-  private readonly responsableRepository!: ResponsableRepository
+  @Inject(() => ResponsableService)
+  private readonly responsableRepository!: ResponsableService
 
   @Inject(() => CourseService)
   private readonly courseService!: CourseService
 
   @Inject(() => StudentService)
   private readonly studentService!: StudentService
+
+  @Inject(() => ResponsableService)
+  private readonly responsablePersonService!: ResponsableService
 
   private async findEnrollment(courseId: string, institutionId: string) {
     const enrollment = await this.ORM.models.EnrollmentModel.
@@ -163,5 +166,13 @@ export class StudentService implements IStudentService {
     return await this.ORM.models.StudentModel
       .find({ _id: { $in: studentsIds }, institution })
       .select('_id firstName lastName')
+  }
+
+  async getStudensByResponsable(responsableId: string) {
+    const responsable = await this.responsablePersonService.getActiveResponsable(responsableId)
+
+    return await this.ORM.models.StudentModel.find({
+      responsable
+    })
   }
 }

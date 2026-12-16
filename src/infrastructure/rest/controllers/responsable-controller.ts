@@ -4,19 +4,20 @@ import {
   responsableSchema
 } from '@/infrastructure/schemas/responsable-schema'
 import { Context } from 'hono'
-import { ResponsableRepository } from '@/core/services/responsable-service'
+import { ResponsableService } from '@/core/services/responsable-service'
 import { Inject, Service } from 'typedi'
 
 @Service()
 export class ResponsableController {
-  @Inject(() => ResponsableRepository)
-  private responsableRepository!: ResponsableRepository
+  @Inject(() => ResponsableService)
+  private responsableRepository!: ResponsableService
 
   create = async (c: Context) => {
     const body = await c.req.json()
     const parsedBody = responsableSchema.parse(body) as ResponsablePersonSchema
+    const user = c.get('jwtPayload')
     return c.json(
-      await this.responsableRepository.createResponsable(parsedBody)
+      await this.responsableRepository.createResponsable(parsedBody, user.institution)
     )
   }
 
