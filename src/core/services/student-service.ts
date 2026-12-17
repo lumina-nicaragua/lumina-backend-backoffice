@@ -175,4 +175,16 @@ export class StudentService implements IStudentService {
       responsable
     })
   }
+
+  async getActiveMatriculeForStudent(studentId: string, responsableId: string) {
+    const responsable = await this.responsablePersonService.getActiveResponsable(responsableId)
+    const student = await this.ORM.models.StudentModel.findOne({ _id: studentId, responsable })
+    if (!student) throw new Error('Estudiante no encontrado')
+
+    return await this.ORM.models.MatriculeModel
+      .findOne({ student: { _id: student._id }, status: 'active' })
+      .sort({ createdAt: -1 })
+      .populate('course')
+      .populate('institution')
+  }
 }

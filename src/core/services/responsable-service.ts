@@ -68,9 +68,7 @@ export class ResponsableService implements IResponsableService {
 
   async updateResponsable(responsable: ResponsablePersonUpdate) {
     const { _id, ...rest } = responsable
-    const updated = await this.ORM.models.ResponsableModel.findByIdAndUpdate(_id, rest, { new: true })
-    if (!updated) throw new Error('Responsable no encontrado')
-    return updated
+    await this.ORM.models.ResponsableModel.updateOne({ _id }, rest)
   }
 
   async getAllResponsables(institutionId: string) {
