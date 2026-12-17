@@ -25,7 +25,9 @@ export class ClassScheduleService implements IClassScheduleService {
     return await Promise.all(
       payload.map(
         async (slot) => {
-          const asignature = await this.asignatureService.getAsignatureById(slot.asignatureId)
+          const asignature = slot.asignatureId?.trim()
+            ? await this.asignatureService.getAsignatureById(slot.asignatureId)
+            : null
           return {
             asignature,
             dayOfWeek: slot.day,

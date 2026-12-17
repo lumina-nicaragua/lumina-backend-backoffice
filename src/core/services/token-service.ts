@@ -1,7 +1,7 @@
 import { Inject, Service } from 'typedi'
 import { ORM } from '@/infrastructure/database'
 import { InstitutionService } from './institution-service'
-import { ResponsableRepository } from './responsable-service'
+import { ResponsableService } from './responsable-service'
 import { StudentService } from './student-service'
 import { ITokenRepository } from '@/core/interfaces/service/token-service'
 import { Token } from '@/core/interfaces/dtos'
@@ -14,8 +14,8 @@ export class TokenService implements ITokenRepository {
   @Inject(() => InstitutionService)
   private readonly institutionService!: InstitutionService
 
-  @Inject(() => ResponsableRepository)
-  private readonly responsableRepository!: ResponsableRepository
+  @Inject(() => ResponsableService)
+  private readonly responsableRepository!: ResponsableService
 
   @Inject(() => StudentService)
   private readonly studentRepository!: StudentService

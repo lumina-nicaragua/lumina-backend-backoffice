@@ -5,7 +5,7 @@ const dayOfWeekEnum = ['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES']
 
 const asignatureByDaySchema = new Schema<AsignatureByDay>(
   {
-    asignature: { type: Schema.Types.ObjectId, ref: 'Asignature' },
+    asignature: { type: Schema.Types.ObjectId, ref: 'Asignature', default: null },
     dayOfWeek: { type: String, enum: dayOfWeekEnum, required: true }
   },
   {

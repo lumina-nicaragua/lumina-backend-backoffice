@@ -14,6 +14,10 @@ const responsableSchema = new Schema<ResponsablePerson>(
       type: String,
       enum: ['father', 'mother', 'grandfather', 'uncle', 'other'],
       required: true
+    },
+    institution: {
+      type: Schema.Types.ObjectId,
+      ref: 'Institution'
     }
   },
   {

@@ -7,7 +7,7 @@ import { LuminaWelcomeResetEmail } from '@/infrastructure/adapters/email/templat
 import { environments } from '@/utils/constanst'
 import { UserInstitutionService } from './user-institution-service'
 import { TeacherService } from './teacher-service'
-import { ResponsableRepository } from './responsable-service'
+import { ResponsableService } from './responsable-service'
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000
 
@@ -27,8 +27,8 @@ export class PasswordResetService {
   @Inject(() => TeacherService)
   private readonly teacherService!: Pick<TeacherService, 'getActiveTeacherByEmail' | 'updatePassword'>
 
-  @Inject(() => ResponsableRepository)
-  private readonly responsableRepository!: Pick<ResponsableRepository, 'getActiveResponsableByEmail' | 'updatePassword'>
+  @Inject(() => ResponsableService)
+  private readonly responsableRepository!: Pick<ResponsableService, 'getActiveResponsableByEmail' | 'updatePassword'>
 
   async createResetToken(userId: string, type: UserType): Promise<string> {
     const token = randomBytes(32).toString('hex')
@@ -96,6 +96,36 @@ export class PasswordResetService {
         buttonText: 'Restablecer contraseña',
       })
     )
+  }
+
+  async verifyResetToken(
+    token: string
+  ): Promise<
+    | { valid: true; type: UserType }
+    | { valid: false; reason: 'not_found' | 'used' | 'expired'; message: string; type?: UserType }
+  > {
+    const resetToken = await this.orm.models.PasswordResetTokenModel.findOne({ token })
+    if (!resetToken) {
+      return { valid: false, reason: 'not_found', message: 'El enlace de restablecimiento no es válido o no existe.' }
+    }
+    if (resetToken.used) {
+      return {
+        valid: false,
+        reason: 'used',
+        type: resetToken.type,
+        message: 'Este enlace de restablecimiento ya fue utilizado anteriormente.',
+      }
+    }
+    if (resetToken.expiresAt.getTime() < Date.now()) {
+      return {
+        valid: false,
+        reason: 'expired',
+        type: resetToken.type,
+        message: 'Este enlace de restablecimiento ha expirado.',
+      }
+    }
+
+    return { valid: true, type: resetToken.type }
   }
 
   private async getResetTokenByToken(token: string): Promise<PasswordResetToken> {

@@ -81,12 +81,25 @@ export class AuthController {
     return c.json(safeResult)
   }
 
+  verifyResetToken = async (c: Context) => {
+    const token = c.req.query('token') ?? ''
+    if (!token.trim()) {
+      return c.json({
+        valid: false,
+        reason: 'not_found',
+        message: 'El enlace no contiene un token de restablecimiento.',
+      })
+    }
+    const result = await this.passwordResetService.verifyResetToken(token)
+    return c.json(result)
+  }
+
   resetPassword = async (c: Context) => {
     const body = await c.req.json()
     const parsedBody = resetPasswordSchema.parse(body) as ResetPasswordSchema
     await this.recaptchaAdapter.verify(parsedBody.recaptchaToken)
-    await this.passwordResetService.setPassword(parsedBody.token, createHash(parsedBody.password))
-    return c.json({ message: 'Contraseña establecida correctamente' })
+    const resetToken = await this.passwordResetService.setPassword(parsedBody.token, createHash(parsedBody.password))
+    return c.json({ message: 'Contraseña establecida correctamente', type: resetToken.type })
   }
 
   forgotPassword = async (c: Context) => {
