@@ -98,6 +98,36 @@ export class PasswordResetService {
     )
   }
 
+  async verifyResetToken(
+    token: string
+  ): Promise<
+    | { valid: true; type: UserType }
+    | { valid: false; reason: 'not_found' | 'used' | 'expired'; message: string; type?: UserType }
+  > {
+    const resetToken = await this.orm.models.PasswordResetTokenModel.findOne({ token })
+    if (!resetToken) {
+      return { valid: false, reason: 'not_found', message: 'El enlace de restablecimiento no es válido o no existe.' }
+    }
+    if (resetToken.used) {
+      return {
+        valid: false,
+        reason: 'used',
+        type: resetToken.type,
+        message: 'Este enlace de restablecimiento ya fue utilizado anteriormente.',
+      }
+    }
+    if (resetToken.expiresAt.getTime() < Date.now()) {
+      return {
+        valid: false,
+        reason: 'expired',
+        type: resetToken.type,
+        message: 'Este enlace de restablecimiento ha expirado.',
+      }
+    }
+
+    return { valid: true, type: resetToken.type }
+  }
+
   private async getResetTokenByToken(token: string): Promise<PasswordResetToken> {
     const resetToken = await this.orm.models.PasswordResetTokenModel.findOne({ token })
     if (!resetToken) throw new Error('Token no encontrado')

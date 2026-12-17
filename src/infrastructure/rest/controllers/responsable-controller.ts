@@ -1,7 +1,8 @@
 import {
   ResponsablePersonSchema,
   ResponsablePersonUpdate,
-  responsableSchema
+  responsableSchema,
+  responsableSchemaUpdate
 } from '@/infrastructure/schemas/responsable-schema'
 import { Context } from 'hono'
 import { ResponsableService } from '@/core/services/responsable-service'
@@ -23,28 +24,26 @@ export class ResponsableController {
 
   update = async (c: Context) => {
     const body = await c.req.json()
-    const parsedBody = responsableSchema.parse(body) as ResponsablePersonUpdate
+    const parsedBody = responsableSchemaUpdate.parse(body) as ResponsablePersonUpdate
     return c.json(
       await this.responsableRepository.updateResponsable(parsedBody)
     )
   }
 
-  delete = async (c: Context) => {
-    const { _id } = await c.req.json()
-    return c.json(await this.responsableRepository.deleteResponsable(_id))
-  }
-
   getAll = async (c: Context) => {
+    const user = c.get('jwtPayload')
+
     return c.json(
-      await this.responsableRepository.getAllResponsables()
+      await this.responsableRepository.getAllResponsables(user.institution)
     )
   }
 
   search = async (c: Context) => {
     const { q } = await c.req.query()
+    const user = c.get('jwtPayload')
     if (!q) throw new Error('Query is required')
     return c.json(
-      await this.responsableRepository.searchResponsable(q)
+      await this.responsableRepository.searchResponsable(q, user.institution)
     )
   }
 
@@ -53,5 +52,12 @@ export class ResponsableController {
     return c.json(
       await this.responsableRepository.getResponsableById(id)
     )
+  }
+
+  sendManualWelcomeMail = async (c: Context) => {
+    const { responsableId } = await c.req.json()
+    const user = c.get('jwtPayload')
+    await this.responsableRepository.sendManualWelcomeMail(responsableId, user.institution)
+    return c.json({ message: 'Correo de bienvenida enviado correctamente' })
   }
 }

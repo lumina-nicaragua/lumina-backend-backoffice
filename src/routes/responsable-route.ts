@@ -15,3 +15,4 @@ responsableRoute.post('/', controller.create)
 responsableRoute.put('/', controller.update)
 // responsableRoute.delete('/', controller.delete)
 
+responsableRoute.post('/send-manual-welcome-mail', controller.sendManualWelcomeMail)
